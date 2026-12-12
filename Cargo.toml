@@ -40,7 +40,7 @@ fips = ["aws-lc-rs/fips", "rustls/fips"]
 aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["alloc", "aws-lc-sys", "prebuilt-nasm"] }
 # TLS for the read-only site probe, on the same AWS-LC provider, offering the
 # hybrid ML-KEM groups first.
-rustls = { version = "=0.23.46", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 # Certificate verification against the operating system's own trust store
 # (Security.framework, CryptoAPI, or the distribution's CA bundle).
 rustls-platform-verifier = "=0.7.1"
