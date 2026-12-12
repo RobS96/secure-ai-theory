@@ -67,6 +67,11 @@ class Skips(unittest.TestCase):
         text = "`colour` https://example.com/colour [x](colour.md) <!-- colour -->"
         self.assertEqual(ll.lint_text(text, ll.US), [])
 
+    def test_comment_endings_and_unclosed_comments(self):
+        self.assertEqual(ll.lint_text("<!-- colour --!> fine", ll.US), [])
+        self.assertEqual(ll.lint_text("fine <!-- colour", ll.US), [])
+        self.assertEqual(one(ll.lint_text("<!-- x --> colour", ll.US), ll.Finding).column, 12)
+
     def test_proper_nouns_keep_their_spelling(self):
         self.assertEqual(ll.lint_text("the Department of Defense and NIST", ll.CAMBRIDGE), [])
         self.assertEqual(ll.lint_text("the UK National Cyber Security Centre", ll.US), [])
@@ -108,6 +113,26 @@ class Files(unittest.TestCase):
         p = self.write("README.md", "Intro\n```\ncolour\n```\nThe colour.\n")
         f = one(ll.lint_markdown(p, "README.md"), ll.Finding)
         self.assertEqual((f.line, f.found), (5, "colour"))
+
+    def test_multiline_html_comments_are_skipped(self):
+        p = self.write("README.md", "Intro\n<!-- a note:\ncolour here\nstill colour -->\nThe colour.\n")
+        f = one(ll.lint_markdown(p, "README.md"), ll.Finding)
+        self.assertEqual((f.line, f.found), (5, "colour"))
+
+    def test_text_after_a_multiline_comment_is_linted(self):
+        p = self.write("README.md", "<!--\ncolour\n--> The colour.\n")
+        f = one(ll.lint_markdown(p, "README.md"), ll.Finding)
+        self.assertEqual((f.line, f.column, f.found), (3, 9, "colour"))
+
+    def test_comment_markers_inside_code_fences_are_text(self):
+        p = self.write("README.md", "```\n<!--\n```\nThe colour.\n")
+        f = one(ll.lint_markdown(p, "README.md"), ll.Finding)
+        self.assertEqual((f.line, f.found), (4, "colour"))
+
+    def test_comment_marker_in_inline_code_is_text(self):
+        p = self.write("README.md", "Write `<!--` to open one.\nThe colour.\n")
+        f = one(ll.lint_markdown(p, "README.md"), ll.Finding)
+        self.assertEqual((f.line, f.found), (2, "colour"))
 
     def test_off_switch(self):
         p = self.write("docs/x.md", "<!-- locale-lint: off -->\ncolour\n")

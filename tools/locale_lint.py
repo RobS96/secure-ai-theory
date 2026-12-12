@@ -99,7 +99,11 @@ PROPER_NOUNS = (
 
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"`[^`]*`")
-HTML_COMMENT = re.compile(r"<!--.*?-->")
+# An HTML comment ends at "-->" or "--!>" (the HTML parser accepts both). One
+# left open runs to the end of the text; lint_markdown carries it to later lines.
+HTML_COMMENT = re.compile(r"<!--.*?(?:--!?>|\Z)", re.DOTALL)
+COMMENT_OPEN = "<!--"
+COMMENT_END = re.compile(r"--!?>")
 URL = re.compile(r"\b(?:https?|mailto|ftp)://\S+|\bwww\.\S+")
 LINK_TARGET = re.compile(r"\]\([^)]*\)")
 REF_DEF = re.compile(r"^\s*\[[^\]]+\]:\s*\S+")
@@ -221,12 +225,25 @@ def lint_markdown(path: Path, rel: str) -> list[Finding | str]:
     else:
         loc = US
     in_fence = False
+    in_comment = False
     for i, line in enumerate(text.splitlines(), start=1):
+        if in_comment:
+            end = COMMENT_END.search(line)
+            if not end:
+                continue
+            # Blank out the comment's tail; spaces keep the columns right.
+            line = " " * end.end() + line[end.end():]
+            in_comment = False
         if FENCE.match(line):
             in_fence = not in_fence
             continue
         if in_fence or REF_DEF.match(line):
             continue
+        # "<!--" inside inline code is text, not the start of a comment.
+        bare = _mask(line, INLINE_CODE)
+        last_open = bare.rfind(COMMENT_OPEN)
+        if last_open != -1 and not COMMENT_END.search(bare, last_open + len(COMMENT_OPEN)):
+            in_comment = True
         problems.extend(lint_text(line, loc, rel, i))
     return problems
 
