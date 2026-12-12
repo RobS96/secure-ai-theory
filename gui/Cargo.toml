@@ -16,6 +16,9 @@ path = "src/main.rs"
 
 [dependencies]
 secure-ai-theory = { path = ".." }
+# Checksums for "Verify a download": the same AWS-LC module and pin as the
+# library (one cryptographic module for the whole workspace).
+aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["alloc", "aws-lc-sys", "prebuilt-nasm"] }
 # glow (OpenGL) rather than wgpu: a document-style 2D interface needs no GPU
 # compute, and glow keeps the dependency tree smaller. accesskit exposes the
 # interface to screen readers (VoiceOver, Narrator, Orca).
