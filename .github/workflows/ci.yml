@@ -13,10 +13,13 @@ env:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the older run; runs on main and on
-# tags are never cancelled, so every merge and every release gets a full run.
+# A newer push to a pull request cancels the older run. Pushes to main and
+# tags each get a group of their own (the run id), so none is queued behind
+# another or cancelled: GitHub keeps only one pending run per group, so three
+# quick merges sharing "ci-refs/heads/main" cancelled the middle one
+# (2026-12-12). Every merge and every release gets a full run.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
