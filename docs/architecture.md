@@ -160,9 +160,9 @@ report appears to say. The [threat model](threat-model.md) lists the threats in 
 ## Build and release pipeline
 
 ```mermaid
-flowchart LR
+flowchart TB
     dev["signed commit"] --> pr["pull request"]
-    pr --> ci{"CI on macOS, Windows, Linux<br/>fmt · clippy -D warnings · tests ·<br/>MSRV · FIPS build · cargo-deny ·<br/>dependency review · locale lint ·<br/>config validation · zizmor"}
+    pr --> ci["CI on macOS, Windows, Linux<br/>fmt · clippy -D warnings · tests ·<br/>MSRV · FIPS build · cargo-deny ·<br/>dependency review · locale lint ·<br/>config validation · zizmor"]
     ci -->|required checks pass| main["main (protected)"]
     main --> tag["signed annotated tag vX.Y.Z"]
     tag --> sbom["SBOM job<br/>CycloneDX 1.7, TLP:CLEAR"]
