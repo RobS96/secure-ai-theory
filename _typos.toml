@@ -5,6 +5,10 @@ extend-exclude = [
   "LICENSES/*",
   "LICENSE-*",
   "controls/*.json",
+  # The locale linter and its tests hold British and American word stems and
+  # suffixes (categor-, -yse, -iz-) on purpose.
+  "tools/locale_lint.py",
+  "tools/test_locale_lint.py",
 ]
 
 [default]
@@ -17,3 +21,7 @@ extend-ignore-re = [
 # British and Oxford spellings are deliberate in docs/overlay and docs/underlay,
 # so CI runs typos only on the American-English parts; tools/locale_lint.py
 # enforces each layer's variant.
+
+[default.extend-words]
+# A surname: Wery & Diliberto (2017), the OpenDyslexic study the app cites.
+Wery = "Wery"
