@@ -160,6 +160,11 @@ report appears to say. The [threat model](threat-model.md) lists the threats in 
 ## Build and release pipeline
 
 ```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+---
 flowchart TB
     dev["signed commit"] --> pr["pull request"]
     pr --> ci["CI on macOS, Windows, Linux<br/>fmt · clippy -D warnings · tests ·<br/>MSRV · FIPS build · cargo-deny ·<br/>dependency review · locale lint ·<br/>config validation · zizmor"]
