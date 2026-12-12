@@ -1,0 +1,50 @@
+# cargo-deny: advisories, bans, licences, sources, for the whole workspace
+# (the CLI/library and gui/). mac-nightly runs `cargo deny --locked check`
+# here, next to cargo audit. Starts from the estate default in
+# ~/.cargo/deny.toml, which applies when a project has no deny.toml of its
+# own, and adds what this workspace needs.
+
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+unmaintained = "workspace"
+yanked = "deny"
+
+[licenses]
+allow = [
+    "MIT", "Apache-2.0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Unicode-3.0",
+    "CDLA-Permissive-2.0",                 # webpki-root-certs (Mozilla's root list), via rustls-platform-verifier
+    "OpenSSL",                             # AWS-LC's FIPS module (aws-lc-fips-sys), `fips` feature only
+    "Zlib", "BSL-1.0",                     # the eframe/egui stack
+    "OFL-1.1", "Ubuntu-font-1.0",          # egui's default fonts (epaint_default_fonts)
+]
+# Both workspace crates are publish = false; their own licence field is still
+# MIT OR Apache-2.0. Every dependency is checked as normal.
+private = { ignore = true }
+# A plain `cargo deny check` (as mac-nightly runs it) covers the CLI crate's
+# tree only; `--workspace` adds gui/. So some allowances above match nothing
+# in one mode or the other; don't print that every night.
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# gui/ depends on the library by path, without a version.
+allow-wildcard-paths = true
+# One cryptographic module for everything: AWS-LC through aws-lc-rs
+# (Cargo.toml). A second crypto or TLS stack fails the check. ring is listed
+# in Cargo.lock only as an optional dependency of rustls-webpki that nothing
+# enables, so it is not in the build graph.
+deny = [
+    { crate = "ring", reason = "second crypto stack: use aws-lc-rs" },
+    { crate = "openssl", reason = "second crypto stack: use aws-lc-rs and rustls" },
+    { crate = "openssl-sys", reason = "second crypto stack: use aws-lc-rs and rustls" },
+    { crate = "native-tls", reason = "second TLS stack: use rustls on aws-lc-rs" },
+    { crate = "boring", reason = "second crypto stack: use aws-lc-rs" },
+    { crate = "boring-sys", reason = "second crypto stack: use aws-lc-rs" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

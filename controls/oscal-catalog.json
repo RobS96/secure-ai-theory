@@ -1,0 +1,2357 @@
+{
+  "catalog": {
+    "uuid": "6f1d7c1e-5a0b-4c3e-9b8e-2d6a7f4c9a11",
+    "metadata": {
+      "title": "Secure AI Theory control catalogue",
+      "last-modified": "2026-12-11T00:00:00Z",
+      "version": "2026.12.11",
+      "oscal-version": "1.1.3"
+    },
+    "groups": [
+      {
+        "id": "core",
+        "title": "Secure AI core",
+        "controls": [
+          {
+            "id": "sai-c-01",
+            "title": "AI system and AI-BOM inventory",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-01"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CM-8"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PM-5"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SR-4"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ID.AM"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GOVERN"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MAP"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM04:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI04"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0010"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P5"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P8"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-01_smt",
+                "name": "statement",
+                "prose": "Maintain an inventory of every AI system, model, dataset, agent, tool and MCP server in use, with owner, version, source and digest, exported as a CycloneDX machine-learning bill of materials."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-02",
+            "title": "Risk categorization and impact",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-02"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "RA-2"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "RA-3"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PM-9"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ID.RA"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GV.RM"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GOVERN"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MAP"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P3"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-02_smt",
+                "name": "statement",
+                "prose": "Categorize each AI system by impact, record its intended and prohibited uses, and repeat the assessment whenever the system, its data or its autonomy changes."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-03",
+            "title": "Data at rest encrypted",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-03"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-28"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-28(1)"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM02:2026"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-CORE-01"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-03_smt",
+                "name": "statement",
+                "prose": "Encrypt every device and volume that stores models, prompts, embeddings, logs or training data, with keys held in hardware and recovery keys escrowed by the organization."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-04",
+            "title": "Endpoint boundary protection",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-04"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-7"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-7(12)"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.IR"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-CORE-02"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-04_smt",
+                "name": "statement",
+                "prose": "Run a host firewall on every endpoint that runs AI clients, agents or local models, denying unsolicited inbound connections."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-05",
+            "title": "Flaw remediation",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-05"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-2"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ID.RA"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM04:2026"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P11"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-CORE-03"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-05_smt",
+                "name": "statement",
+                "prose": "Install security updates for the operating system, AI clients, agents and model runtimes automatically, within defined time limits."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-06",
+            "title": "Platform integrity",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-06"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-7"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CM-14"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-CORE-04"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-06_smt",
+                "name": "statement",
+                "prose": "Keep secure boot, operating-system integrity protection and code-signing enforcement enabled so agents and model runtimes run on a trustworthy platform."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-07",
+            "title": "AI credential protection",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-07"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "IA-5"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "IA-5(7)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-28"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.AA"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM02:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI03"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-CORE-05"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-07_smt",
+                "name": "statement",
+                "prose": "Keep AI provider keys and tokens out of environment variables, source code, prompts and logs; fetch them at use from a keychain, secrets manager or credential helper, and rotate them."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-08",
+            "title": "Agent configuration integrity",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-08"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CM-5"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CM-6"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-6"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM04:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI04"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0010"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P7"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-CORE-06"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-08_smt",
+                "name": "statement",
+                "prose": "Restrict who can change agent, MCP and model-client configuration; treat it as code, review changes, and alert on unexpected edits."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-09",
+            "title": "Human oversight of consequential actions",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-09"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-3"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-6(10)"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.AA"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GOVERN"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM03:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI02"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI09"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P4"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-OVL-02"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-09_smt",
+                "name": "statement",
+                "prose": "Require explicit human approval before an AI system takes an irreversible, external or privileged action, and make every approval prompt show the exact action."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-10",
+            "title": "AI activity logging",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-10"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AU-2"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AU-3"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AU-9"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AU-12"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "DE.CM"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "DE.AE"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MEASURE"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI08"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI10"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P12"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-10_smt",
+                "name": "statement",
+                "prose": "Log prompts, tool calls, approvals, model versions and outcomes with timestamps and identities, protect the logs from tampering, and retain them long enough to investigate."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-11",
+            "title": "AI incident response",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-11"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "IR-4"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "IR-8"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "RS.MA"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "RS.AN"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI10"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P10"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P12"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-11_smt",
+                "name": "statement",
+                "prose": "Extend the incident response plan to AI-specific events such as prompt injection, model or data poisoning and agent misuse, with playbooks, a kill switch and post-incident review."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-12",
+            "title": "Model and tool supply chain",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-12"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SR-3"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SR-4"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SR-11"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GV.SC"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GOVERN"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MAP"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM04:2026"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM05:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI04"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0010"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0020"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P7"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-12_smt",
+                "name": "statement",
+                "prose": "Obtain models, datasets, agents, tools and MCP servers only from vetted sources; pin them by version and digest, verify signatures and provenance where offered, and review again on every update."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-13",
+            "title": "Governance and accountability",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-13"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PM-9"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PL-2"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AT-2"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GV.OC"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GV.RR"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GV.PO"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GOVERN"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P1"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P4"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-13_smt",
+                "name": "statement",
+                "prose": "Assign an accountable owner to each AI system, publish an acceptable-use policy, train users on AI-specific threats, and review the program on a fixed schedule."
+              }
+            ]
+          },
+          {
+            "id": "sai-c-14",
+            "title": "Secure end of life",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-C-14"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "core"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SR-12"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MP-6"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P13"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-c-14_smt",
+                "name": "statement",
+                "prose": "Retire models, data, keys and agents deliberately: revoke their credentials, delete or archive data under the retention schedule, and record the disposal."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "overlay",
+        "title": "Overlay",
+        "controls": [
+          {
+            "id": "sai-o-01",
+            "title": "Untrusted-content segregation",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-01"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-10"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-4"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM01:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI01"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI06"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0051"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P2"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-01_smt",
+                "name": "statement",
+                "prose": "Treat retrieved documents, web pages, emails, tool results and memories as data, never as instructions: plan from the trusted request alone, analyse untrusted content in a quarantined context without tool access, and enforce information-flow policy before every tool call."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-02",
+            "title": "Invisible-character normalization",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-02"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-10"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-15"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM01:2026"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM10:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI01"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0068"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P2"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-02_smt",
+                "name": "statement",
+                "prose": "Detect and remove Unicode tag characters, bidirectional controls, zero-width characters and variation-selector runs before text reaches a model, and again before model output is displayed, logged or executed."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-03",
+            "title": "Output handling",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-03"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-10"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-15"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM10:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI05"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P2"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-03_smt",
+                "name": "statement",
+                "prose": "Treat model output as untrusted input to every downstream system: encode it for its destination, never pass it unchecked to a shell, interpreter, query or browser, and validate structured output against a schema."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-04",
+            "title": "Least-privilege tools and sandboxing",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-04"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-6"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CM-7"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-39"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.AA"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM03:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI02"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI03"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI05"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-OVL-02"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-04_smt",
+                "name": "statement",
+                "prose": "Give each agent only the tools, credentials, files and network destinations its task needs; run the code it writes in a sandbox; keep high-impact tools behind human approval."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-05",
+            "title": "Rate limiting and consumption quotas",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-05"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-5"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-6"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.IR"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "DE.CM"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM06:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI08"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0029"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0034"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P12"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-05_smt",
+                "name": "statement",
+                "prose": "Bound requests, tokens, context size, tool calls and spend per identity and per time window, and alert on anomalous behaviour."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-06",
+            "title": "Edge bot management",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-06"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-7"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-4"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-5"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.IR"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "DE.CM"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM06:2026"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0040"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-SITE-OVL-04"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-06_smt",
+                "name": "statement",
+                "prose": "Front public AI endpoints and content with a web application firewall and bot management: verified-bot allow-lists, cryptographic bot authentication (HTTP Message Signatures, Web Bot Auth) where offered, challenges for unverified automation, and blocking of known abusive agents."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-07",
+            "title": "AI crawler and content-use preferences",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-07"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-22"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GOVERN"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-SITE-OVL-01"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-07_smt",
+                "name": "statement",
+                "prose": "Publish machine-readable AI-use preferences in robots.txt (the IETF AI Preferences Content-Usage rule and, where used, Content-Signal) and enforce the important ones at the edge, since a preference by itself binds no one."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-08",
+            "title": "Disclosure and browser hardening",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-08"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "RA-5(11)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-8(1)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-23"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.PS"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "RS.CO"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P10"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-SITE-OVL-02"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-SITE-OVL-03"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-08_smt",
+                "name": "statement",
+                "prose": "Publish an RFC 9116 security.txt with a current Expires field, and serve HSTS, a Content Security Policy with frame-ancestors, nosniff, a Referrer-Policy and a Permissions-Policy on every AI front end."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-09",
+            "title": "Memory, retrieval and embedding integrity",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-09"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-7"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-3"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-4"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MEASURE"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM05:2026"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM09:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI06"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0070"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0020"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P5"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P8"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-09_smt",
+                "name": "statement",
+                "prose": "Control who can write to agent memory, vector stores and retrieval corpora; record the provenance of every entry; partition by tenant; and scan new content for injected instructions."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-10",
+            "title": "Authenticated inter-agent communication",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-10"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "IA-9"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-8"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-4"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.AA"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI07"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI03"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-10_smt",
+                "name": "statement",
+                "prose": "Authenticate and authorize every agent-to-agent and agent-to-tool message with mutual TLS, signed requests or short-lived scoped tokens, and reject unauthenticated delegation."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-11",
+            "title": "Hidden-context hygiene",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-11"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-3"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-15"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM08:2026"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0056"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P2"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-11_smt",
+                "name": "statement",
+                "prose": "Assume system prompts, tool descriptions and other hidden context will leak: keep secrets and authorization logic out of them and enforce policy in code outside the model."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-12",
+            "title": "Local model server exposure",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-12"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-7"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CM-7"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.IR"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MANAGE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM06:2026"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM02:2026"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0040"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-OVL-01"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-12_smt",
+                "name": "statement",
+                "prose": "Bind local inference servers (Ollama, LM Studio, llama.cpp, vLLM and the like) to loopback, and require authentication at a reverse proxy for any remote use."
+              }
+            ]
+          },
+          {
+            "id": "sai-o-13",
+            "title": "Adversarial testing",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-O-13"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "overlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CA-8"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SA-11"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "RA-5"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ID.IM"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ID.RA"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MEASURE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM01:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI01"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0054"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0051"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P9"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-o-13_smt",
+                "name": "statement",
+                "prose": "Test each AI system against prompt injection, jailbreak, data-exfiltration and tool-misuse scenarios before release and after significant change, and track every finding to closure."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "underlay",
+        "title": "Underlay",
+        "controls": [
+          {
+            "id": "sai-u-01",
+            "title": "CNSA 2.0 algorithm suite",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-01"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-13"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-UND-04"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-01_smt",
+                "name": "statement",
+                "prose": "Use ML-KEM-1024 for key establishment, ML-DSA-87 for signatures, AES-256 for encryption and SHA-384 or SHA-512 for hashing; use LMS or XMSS for firmware and software signing where stateful signatures fit."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-02",
+            "title": "Hybrid post-quantum transport",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-02"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-8"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-8(1)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-12"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-UND-01"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-UND-05"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-SITE-UND-02"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-02_smt",
+                "name": "statement",
+                "prose": "Negotiate hybrid ML-KEM key exchange (X25519MLKEM768 today; ML-KEM-1024 groups where CNSA 2.0 applies) on every TLS connection that carries prompts, outputs, model weights or credentials."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-03",
+            "title": "Post-quantum SSH",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-03"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-8(1)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-13"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AC-17(2)"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-UND-02"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-03_smt",
+                "name": "statement",
+                "prose": "Prefer mlkem768x25519-sha256, or an ML-KEM-1024 hybrid where available, for SSH key exchange, and remove finite-field and SHA-1 key exchange."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-04",
+            "title": "Validated cryptographic modules",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-04"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-13"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-UND-03"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-04_smt",
+                "name": "statement",
+                "prose": "Use FIPS 140-3 validated modules, operated in their approved mode, wherever regulation requires it, and record each module's certificate."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-05",
+            "title": "Cryptographic inventory and agility",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-05"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "CM-8"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-12"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-13"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ID.AM"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P5"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-05_smt",
+                "name": "statement",
+                "prose": "Maintain a cryptographic bill of materials of algorithms, key sizes, libraries and certificates, and design systems so that an algorithm can be replaced without redesign."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-06",
+            "title": "Key management",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-06"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-12"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-12(1)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-17"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.AA"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-06_smt",
+                "name": "statement",
+                "prose": "Generate, store and use long-term keys in hardware (Secure Enclave, TPM, HSM or security key), rotate them on schedule, and escrow recovery material under dual control."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-07",
+            "title": "Integrity and provenance of artefacts",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-07"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-7"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SI-7(6)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SR-4(3)"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GV.SC"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM04:2026"
+              },
+              {
+                "name": "owasp-agentic-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ASI04"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0010"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P7"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-07_smt",
+                "name": "statement",
+                "prose": "Hash every released artefact with SHA-384 or stronger, sign it, attest its build provenance, and verify all three before use."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-08",
+            "title": "Privacy-preserving mathematics",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-08"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PT-2"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PT-3"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "MEASURE"
+              },
+              {
+                "name": "owasp-llm-2026",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "LLM02:2026"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P8"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-08_smt",
+                "name": "statement",
+                "prose": "Apply differential privacy, aggregation or secure computation when training or evaluating on personal data, and document the privacy budget and its rationale."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-09",
+            "title": "Randomness",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-09"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-13"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-UND-04"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-09_smt",
+                "name": "statement",
+                "prose": "Draw every key, nonce and token from the operating system's or the validated module's deterministic random bit generator, never from a general-purpose generator."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-10",
+            "title": "TLS 1.3",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-10"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-8"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-8(1)"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SC-13"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PR.DS"
+              },
+              {
+                "name": "etsi-en-304-223",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "P6"
+              },
+              {
+                "name": "sait-check",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SAIT-SITE-UND-01"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-10_smt",
+                "name": "statement",
+                "prose": "Serve and call AI endpoints over TLS 1.3, keeping TLS 1.2 only where a documented dependency still needs it."
+              }
+            ]
+          },
+          {
+            "id": "sai-u-11",
+            "title": "Post-quantum migration timeline",
+            "props": [
+              {
+                "name": "label",
+                "value": "SAI-U-11"
+              },
+              {
+                "name": "layer",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "underlay"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "PM-9"
+              },
+              {
+                "name": "nist-sp-800-53r5",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "SA-8"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GV.RM"
+              },
+              {
+                "name": "nist-csf-2.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "ID.IM"
+              },
+              {
+                "name": "nist-ai-rmf-1.0",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "GOVERN"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sai-u-11_smt",
+                "name": "statement",
+                "prose": "Plan the migration against the published dates: CNSA 2.0 for new national security system acquisitions from 1 January 2027, and deprecation of quantum-vulnerable public-key algorithms after 2030 with disallowance after 2035 (NIST IR 8547)."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

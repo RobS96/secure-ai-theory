@@ -1,0 +1,9 @@
+Windows Registry Editor Version 5.00
+
+; Secure AI Theory: OPTIONAL. Import only where a regulation requires FIPS 140
+; approved-only mode (for example a U.S. federal contract). FIPS mode blocks
+; non-approved algorithms system-wide and can break applications; Microsoft
+; recommends it only where it is required. See configs/windows/README.md.
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Lsa\FipsAlgorithmPolicy]
+"Enabled"=dword:00000001

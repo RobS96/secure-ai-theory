@@ -1,0 +1,60 @@
+Windows Registry Editor Version 5.00
+
+; Secure AI Theory: Windows 11 reference policy (machine scope).
+; Review every value before importing. Prefer Intune / Group Policy, which
+; set the same policy keys and report compliance. See configs/windows/README.md.
+
+; --- Windows AI (WindowsAI Policy CSP; Windows 11 24H2, KB5055627+) ---------
+; Remove the Recall component (0 = Recall isn't available; deletes snapshots).
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI]
+"AllowRecallEnablement"=dword:00000000
+; Never save screen snapshots for Recall.
+"DisableAIDataAnalysis"=dword:00000001
+; Turn off Click to Do (screen analysis).
+"DisableClickToDo"=dword:00000001
+; Turn off the agentic search in Settings (Enterprise/Education).
+"DisableSettingsAgent"=dword:00000001
+
+; Paint's cloud image generation.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint]
+"DisableCocreator"=dword:00000001
+"DisableGenerativeFill"=dword:00000001
+"DisableImageCreator"=dword:00000001
+
+; --- Windows Update: install automatically (AUOptions 4 = auto download and schedule install)
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU]
+"NoAutoUpdate"=dword:00000000
+"AUOptions"=dword:00000004
+
+; --- Windows Defender Firewall on for every profile, inbound blocked by default
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile]
+"EnableFirewall"=dword:00000001
+"DefaultInboundAction"=dword:00000001
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile]
+"EnableFirewall"=dword:00000001
+"DefaultInboundAction"=dword:00000001
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile]
+"EnableFirewall"=dword:00000001
+"DefaultInboundAction"=dword:00000001
+
+; --- Credential protection: LSA as a protected process
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Lsa]
+"RunAsPPL"=dword:00000001
+
+; --- No LLMNR name poisoning
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient]
+"EnableMulticast"=dword:00000000
+
+; --- Schannel: no TLS 1.0 / 1.1 (client and server)
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.0\Client]
+"Enabled"=dword:00000000
+"DisabledByDefault"=dword:00000001
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.0\Server]
+"Enabled"=dword:00000000
+"DisabledByDefault"=dword:00000001
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.1\Client]
+"Enabled"=dword:00000000
+"DisabledByDefault"=dword:00000001
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.1\Server]
+"Enabled"=dword:00000000
+"DisabledByDefault"=dword:00000001

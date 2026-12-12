@@ -1,0 +1,12 @@
+{
+  "Type": "com.apple.configuration.intelligence.settings",
+  "Identifier": "com.github.robs96.secure-ai-theory.ios.intelligence.high",
+  "ServerToken": "2026-12-11.1",
+  "Payload": {
+    "AllowWritingTools": false,
+    "AllowGenmoji": false,
+    "AllowImagePlayground": false,
+    "AllowVisualIntelligenceSummary": false,
+    "AllowAppleIntelligenceReport": true
+  }
+}

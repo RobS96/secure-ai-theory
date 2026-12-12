@@ -1,0 +1,18 @@
+# Secure AI Theory: OpenAI Codex CLI settings (~/.codex/config.toml).
+# `sait check` reads this file (SAIT-OVL-02): sandbox_mode = "danger-full-access"
+# fails and approval_policy = "never" warns.
+
+# Ask before anything outside the sandbox's permissions.
+approval_policy = "on-request"
+
+# Write only inside the workspace; no network from commands the agent runs.
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
+# Children start from a minimal environment. Codex's default excludes (names
+# containing KEY, SECRET or TOKEN) stay on, so provider keys are not
+# handed to the commands the agent runs (SAI-C-07).
+[shell_environment_policy]
+inherit = "core"

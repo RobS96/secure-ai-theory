@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Passcode</string>
+			<key>PayloadIdentifier</key>
+			<string>com.github.robs96.secure-ai-theory.ios.passcode</string>
+			<key>PayloadType</key>
+			<string>com.apple.mobiledevice.passwordpolicy</string>
+			<key>PayloadUUID</key>
+			<string>E9F454B2-BE69-4631-8A92-CDAEF39CECF5</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>forcePIN</key>
+			<true/>
+			<key>allowSimple</key>
+			<false/>
+			<key>minLength</key>
+			<integer>8</integer>
+			<key>maxInactivity</key>
+			<integer>2</integer>
+			<key>maxGracePeriod</key>
+			<integer>0</integer>
+			<key>maxFailedAttempts</key>
+			<integer>10</integer>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Restrictions</string>
+			<key>PayloadIdentifier</key>
+			<string>com.github.robs96.secure-ai-theory.ios.restrictions</string>
+			<key>PayloadType</key>
+			<string>com.apple.applicationaccess</string>
+			<key>PayloadUUID</key>
+			<string>989DC5D6-3B5E-4D45-9D14-D583C8892C3B</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>forceEncryptedBackup</key>
+			<true/>
+			<key>allowUntrustedTLSPrompt</key>
+			<false/>
+			<key>allowAssistantWhileLocked</key>
+			<false/>
+			<key>allowExternalIntelligenceIntegrations</key>
+			<false/>
+			<key>allowExternalIntelligenceIntegrationsSignIn</key>
+			<false/>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Secure AI Theory reference profile for iPhone and iPad: eight-character passcode with a two-minute auto-lock, encrypted backups, no untrusted-certificate prompts, no Siri while locked, and no third-party (external) AI integrations. On iOS and iPadOS 26.4 and later, also deploy configs/ios/ddm/ for the AI settings. See configs/ios/README.md.</string>
+	<key>PayloadDisplayName</key>
+	<string>Secure AI Theory: iOS and iPadOS baseline</string>
+	<key>PayloadIdentifier</key>
+	<string>com.github.robs96.secure-ai-theory.ios</string>
+	<key>PayloadOrganization</key>
+	<string>Secure AI Theory (reference configuration)</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>EAFF4938-090C-4AF8-B711-1FC6B975B1CB</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

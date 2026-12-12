@@ -1,0 +1,28 @@
+{
+  "passwordPolicies": [
+    {
+      "passwordQuality": "COMPLEXITY_HIGH"
+    }
+  ],
+  "systemUpdate": {
+    "type": "AUTOMATIC"
+  },
+  "autoDateAndTimeZone": "AUTO_DATE_AND_TIME_ZONE_ENFORCED",
+  "advancedSecurityOverrides": {
+    "untrustedAppsPolicy": "DISALLOW_INSTALL",
+    "googlePlayProtectVerifyApps": "VERIFY_APPS_ENFORCED",
+    "developerSettings": "DEVELOPER_SETTINGS_DISABLED",
+    "commonCriteriaMode": "COMMON_CRITERIA_MODE_ENABLED",
+    "mtePolicy": "MTE_ENFORCED",
+    "contentProtectionPolicy": "CONTENT_PROTECTION_ENFORCED"
+  },
+  "deviceConnectivityManagement": {
+    "usbDataAccess": "DISALLOW_USB_DATA_TRANSFER"
+  },
+  "assistContentPolicy": "ASSIST_CONTENT_DISALLOWED",
+  "screenCaptureDisabled": true,
+  "crossProfilePolicies": {
+    "crossProfileCopyPaste": "COPY_FROM_WORK_TO_PERSONAL_DISALLOWED",
+    "crossProfileDataSharing": "DATA_SHARING_FROM_WORK_TO_PERSONAL_DISALLOWED"
+  }
+}

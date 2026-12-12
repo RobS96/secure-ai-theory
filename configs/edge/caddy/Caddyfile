@@ -1,0 +1,47 @@
+# Secure AI Theory: Caddy in front of an AI API or chat front end.
+# Caddy 2.10 and later (built with Go 1.24+) offer X25519MLKEM768 by default;
+# confirm with `sait site https://ai.example.com`. Validate this file with
+# `caddy validate --config Caddyfile` before reloading.
+#
+# Caddy has no built-in rate limiter: add the caddy-ratelimit plugin, or rate
+# limit at your edge or AI gateway (SAI-O-05).
+
+ai.example.com {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+	}
+
+	request_body {
+		max_size 256KB
+	}
+
+	# Honest training crawlers only: a User-Agent is easy to forge.
+	@training_bots header_regexp User-Agent (?i)(GPTBot|ClaudeBot|anthropic-ai|CCBot|Bytespider|meta-externalagent|cohere-ai|Diffbot)
+	respond @training_bots 403
+
+	handle /.well-known/security.txt {
+		root * /srv/ai.example.com
+		file_server
+	}
+	handle /robots.txt {
+		root * /srv/ai.example.com
+		file_server
+	}
+
+	handle /v1/* {
+		# The model server listens on loopback only (SAI-O-12).
+		reverse_proxy 127.0.0.1:8000 {
+			flush_interval -1
+		}
+	}
+}

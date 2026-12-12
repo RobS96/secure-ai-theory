@@ -1,0 +1,650 @@
+//! Host checks: read-only evidence for the catalogue's controls.
+//!
+//! A check never changes the machine. It reads files and runs fixed
+//! operating-system tools through [`crate::probe`], and it reports an
+//! indeterminate state (tool missing, privileges, unsupported platform) as
+//! SKIP rather than as a failure.
+
+pub mod parse;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+mod other;
+#[cfg(target_os = "windows")]
+mod windows;
+
+#[cfg(target_os = "linux")]
+use linux as platform;
+#[cfg(target_os = "macos")]
+use macos as platform;
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+use other as platform;
+#[cfg(target_os = "windows")]
+use windows as platform;
+
+use std::path::{Path, PathBuf};
+
+use crate::model::{Finding, Layer, Outcome, Status};
+use crate::probe::{self, DEFAULT_TIMEOUT};
+use parse::{Listener, Scope};
+
+/// What checks may look at. Tests point `home` at a fixture directory.
+#[derive(Clone, Debug, Default)]
+pub struct Context {
+    /// The user's home directory.
+    pub home: Option<PathBuf>,
+    /// Names (never values) of the environment variables in scope.
+    pub env_names: Vec<String>,
+}
+
+impl Context {
+    /// The running user's context.
+    #[must_use]
+    pub fn current() -> Self {
+        let home =
+            std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
+        let env_names = std::env::vars_os()
+            .filter_map(|(k, _)| k.into_string().ok())
+            .collect();
+        Self { home, env_names }
+    }
+}
+
+/// A check definition.
+pub struct Check {
+    /// Identifier, such as `SAIT-CORE-01`.
+    pub id: &'static str,
+    /// Layer.
+    pub layer: Layer,
+    /// Title.
+    pub title: &'static str,
+    /// Catalogue controls this check gives evidence for.
+    pub controls: &'static [&'static str],
+    /// What to do when it does not pass.
+    pub remediation: &'static str,
+    /// The check itself.
+    pub run: fn(&Context) -> Outcome,
+}
+
+/// Every host check, in report order.
+pub static CHECKS: &[Check] = &[
+    Check {
+        id: "SAIT-CORE-01",
+        layer: Layer::Core,
+        title: "Full-disk encryption",
+        controls: &["SAI-C-03"],
+        remediation: "Turn on FileVault (macOS), BitLocker (Windows) or LUKS for the root file system (Linux); escrow the recovery key with your MDM.",
+        run: |_| platform::disk_encryption(),
+    },
+    Check {
+        id: "SAIT-CORE-02",
+        layer: Layer::Core,
+        title: "Host firewall",
+        controls: &["SAI-C-04"],
+        remediation: "Enable the application firewall (macOS), Windows Defender Firewall on every profile, or firewalld / nftables / ufw (Linux).",
+        run: |_| platform::firewall(),
+    },
+    Check {
+        id: "SAIT-CORE-03",
+        layer: Layer::Core,
+        title: "Automatic security updates",
+        controls: &["SAI-C-05"],
+        remediation: "Enable automatic installation of security responses and OS updates (MDM software-update policy, unattended-upgrades or dnf-automatic, Windows Update for Business).",
+        run: |_| platform::auto_updates(),
+    },
+    Check {
+        id: "SAIT-CORE-04",
+        layer: Layer::Core,
+        title: "Platform integrity (secure boot, code integrity)",
+        controls: &["SAI-C-06"],
+        remediation: "Keep SIP and Gatekeeper on (macOS); enable UEFI Secure Boot and an enforcing SELinux or AppArmor policy (Linux); enable Secure Boot (Windows).",
+        run: |_| platform::platform_integrity(),
+    },
+    Check {
+        id: "SAIT-CORE-05",
+        layer: Layer::Core,
+        title: "AI provider credentials not exported in the environment",
+        controls: &["SAI-C-07"],
+        remediation: "Remove API keys from shell profiles; have tools fetch them at use from the OS keychain, a secrets manager or a credential helper, so child processes and process-audit logs never see them.",
+        run: env_credentials,
+    },
+    Check {
+        id: "SAIT-CORE-06",
+        layer: Layer::Core,
+        title: "AI agent and MCP configuration files are private",
+        controls: &["SAI-C-08"],
+        remediation: "chmod 600 each listed file (and 700 its directory). A writable agent config lets another local user add an MCP server, which is code execution as you.",
+        run: agent_config_permissions,
+    },
+    Check {
+        id: "SAIT-OVL-01",
+        layer: Layer::Overlay,
+        title: "Local model servers bound to loopback only",
+        controls: &["SAI-O-12"],
+        remediation: "Bind local inference servers to 127.0.0.1 (for example OLLAMA_HOST=127.0.0.1:11434) and put an authenticating reverse proxy in front if remote access is needed.",
+        run: |_| model_servers(platform::listeners()),
+    },
+    Check {
+        id: "SAIT-OVL-02",
+        layer: Layer::Overlay,
+        title: "AI agents keep human approval and sandboxing",
+        controls: &["SAI-O-04", "SAI-C-09"],
+        remediation: "Do not run coding agents with approvals bypassed or with full-access sandboxes as a default; grant broader rights per task, inside a disposable VM or container.",
+        run: agent_approval_mode,
+    },
+    Check {
+        id: "SAIT-UND-01",
+        layer: Layer::Underlay,
+        title: "OpenSSL on PATH supports ML-KEM",
+        controls: &["SAI-U-02"],
+        remediation: "Use OpenSSL 3.5 or later (the 3.5 LTS is supported to 2030-04-08); it negotiates X25519MLKEM768 by default in TLS 1.3.",
+        run: |_| openssl_pq(),
+    },
+    Check {
+        id: "SAIT-UND-02",
+        layer: Layer::Underlay,
+        title: "SSH client offers hybrid post-quantum key exchange",
+        controls: &["SAI-U-03"],
+        remediation: "Upgrade to OpenSSH 10.0 or later, where mlkem768x25519-sha256 is the default key exchange.",
+        run: |_| ssh_pq(),
+    },
+    Check {
+        id: "SAIT-UND-03",
+        layer: Layer::Underlay,
+        title: "Validated cryptographic module / FIPS mode",
+        controls: &["SAI-U-04"],
+        remediation: "Where FIPS 140-3 is required: enable the distribution's FIPS mode (Linux), the FIPS algorithm policy (Windows), or rely on Apple's validated corecrypto (macOS).",
+        run: |_| platform::fips_mode(),
+    },
+    Check {
+        id: "SAIT-UND-04",
+        layer: Layer::Underlay,
+        title: "CNSA 2.0 algorithms self-test",
+        controls: &["SAI-U-01"],
+        remediation: "Rebuild from a clean, locked source tree; a failure here means the binary or its crypto module is damaged.",
+        run: |_| crate::selftest::outcome(),
+    },
+    Check {
+        id: "SAIT-UND-05",
+        layer: Layer::Underlay,
+        title: "Operating-system TLS stack offers hybrid ML-KEM",
+        controls: &["SAI-U-02"],
+        remediation: "macOS/iOS 26 offer X25519MLKEM768 by default; on Windows 11 24H2 / Server 2025 enable the hybrid ML-KEM groups in Schannel; on Linux see SAIT-UND-01.",
+        run: |_| platform::os_tls_pq(),
+    },
+];
+
+/// Run the checks, optionally limited to one layer, skipping the given ids.
+#[must_use]
+pub fn run(ctx: &Context, layer: Option<Layer>, skip: &[String]) -> Vec<Finding> {
+    CHECKS
+        .iter()
+        .filter(|c| layer.is_none_or(|l| c.layer == l))
+        .map(|c| {
+            let outcome = if skip.iter().any(|s| s.eq_ignore_ascii_case(c.id)) {
+                Outcome::skip("skipped at the operator's request (--skip)")
+            } else {
+                (c.run)(ctx)
+            };
+            Finding {
+                id: c.id,
+                layer: c.layer,
+                title: c.title,
+                controls: c.controls,
+                remediation: c.remediation,
+                outcome,
+            }
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------------------
+// Cross-platform checks
+// ---------------------------------------------------------------------------
+
+/// Environment variables that carry credentials for AI providers and model
+/// hubs. Only the *names* are ever reported.
+pub const AI_CREDENTIAL_VARS: &[&str] = &[
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "OPENAI_API_KEY",
+    "AZURE_OPENAI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GEMINI_API_KEY",
+    "MISTRAL_API_KEY",
+    "COHERE_API_KEY",
+    "CO_API_KEY",
+    "GROQ_API_KEY",
+    "XAI_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "PERPLEXITY_API_KEY",
+    "PPLX_API_KEY",
+    "TOGETHER_API_KEY",
+    "FIREWORKS_API_KEY",
+    "OPENROUTER_API_KEY",
+    "REPLICATE_API_TOKEN",
+    "HF_TOKEN",
+    "HUGGING_FACE_HUB_TOKEN",
+    "AWS_BEARER_TOKEN_BEDROCK",
+    "VOYAGE_API_KEY",
+    "LANGSMITH_API_KEY",
+    "PINECONE_API_KEY",
+];
+
+fn env_credentials(ctx: &Context) -> Outcome {
+    let mut found: Vec<&str> = ctx
+        .env_names
+        .iter()
+        .filter_map(|n| {
+            AI_CREDENTIAL_VARS
+                .iter()
+                .find(|v| v.eq_ignore_ascii_case(n))
+                .copied()
+        })
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    if found.is_empty() {
+        Outcome::pass("no AI provider credential variables in this process environment")
+    } else {
+        Outcome::warn(format!(
+            "{} AI credential variable(s) exported: every child process inherits them",
+            found.len()
+        ))
+        .details(found.iter().map(|n| format!("set: {n} (value not read)")))
+    }
+}
+
+/// Agent and MCP client configuration files, relative to the home directory.
+pub const AGENT_CONFIGS: &[&str] = &[
+    ".claude.json",
+    ".claude/settings.json",
+    ".cursor/mcp.json",
+    ".codeium/windsurf/mcp_config.json",
+    ".codex/config.toml",
+    ".gemini/settings.json",
+    ".continue/config.yaml",
+    ".continue/config.json",
+    ".config/goose/config.yaml",
+    ".config/Claude/claude_desktop_config.json",
+    ".config/Code/User/mcp.json",
+    "Library/Application Support/Claude/claude_desktop_config.json",
+    "Library/Application Support/Code/User/mcp.json",
+    "AppData/Roaming/Claude/claude_desktop_config.json",
+    "AppData/Roaming/Code/User/mcp.json",
+];
+
+fn existing_configs(home: &Path) -> Vec<PathBuf> {
+    AGENT_CONFIGS
+        .iter()
+        .map(|rel| home.join(rel))
+        .filter(|p| p.is_file())
+        .collect()
+}
+
+#[cfg(unix)]
+fn mode_of(path: &Path) -> Option<u32> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(path)
+        .ok()
+        .map(|m| m.permissions().mode() & 0o777)
+}
+
+/// Judge one Unix permission mode for a file that may hold tokens and
+/// decides which programs an agent launches.
+#[must_use]
+pub fn judge_mode(mode: u32) -> Status {
+    if mode & 0o022 != 0 {
+        Status::Fail
+    } else if mode & 0o044 != 0 {
+        Status::Warn
+    } else {
+        Status::Pass
+    }
+}
+
+fn agent_config_permissions(ctx: &Context) -> Outcome {
+    let Some(home) = ctx.home.as_deref() else {
+        return Outcome::skip("home directory unknown");
+    };
+    let files = existing_configs(home);
+    if files.is_empty() {
+        return Outcome::info("no known AI agent or MCP client configuration found");
+    }
+    #[cfg(unix)]
+    {
+        let mut worst = Status::Pass;
+        let mut lines = Vec::new();
+        for f in &files {
+            let rel = f.strip_prefix(home).unwrap_or(f).display().to_string();
+            match mode_of(f) {
+                Some(m) => {
+                    let s = judge_mode(m);
+                    worst = worst.max(s);
+                    lines.push(format!("{} ~/{rel} mode {m:03o}", s.as_str()));
+                }
+                None => lines.push(format!("SKIP ~/{rel} (unreadable metadata)")),
+            }
+        }
+        let summary = match worst {
+            Status::Pass => format!(
+                "{} agent configuration file(s), none readable by others",
+                files.len()
+            ),
+            Status::Warn => "agent configuration readable by other local users".to_owned(),
+            _ => "agent configuration writable by other local users".to_owned(),
+        };
+        Outcome::new(worst, summary).details(lines)
+    }
+    #[cfg(not(unix))]
+    {
+        Outcome::skip("Windows ACLs are not evaluated; review with `icacls`")
+            .details(files.iter().map(|f| format!("present: {}", f.display())))
+    }
+}
+
+/// Local inference servers by default port. `true` marks a port that is
+/// specific to an AI server, `false` a common default shared with other
+/// software (reported as WARN rather than FAIL).
+pub const AI_PORTS: &[(u16, &str, bool)] = &[
+    (11434, "Ollama", true),
+    (1234, "LM Studio", true),
+    (7860, "Gradio / text-generation-webui", true),
+    (8188, "ComfyUI", true),
+    (4891, "GPT4All API server", true),
+    (39281, "Jan", true),
+    (1337, "Jan (older releases)", true),
+    (5001, "KoboldCpp", true),
+    (30000, "SGLang", true),
+    (8000, "vLLM (also a common web default)", false),
+    (
+        8080,
+        "llama.cpp server / LocalAI (also a common web default)",
+        false,
+    ),
+];
+
+/// Judge a set of listening sockets against [`AI_PORTS`].
+#[must_use]
+pub fn judge_listeners(listeners: &[Listener]) -> Outcome {
+    let mut worst = Status::Pass;
+    let mut lines = Vec::new();
+    for l in listeners {
+        let Some((_, label, specific)) = AI_PORTS.iter().find(|(p, _, _)| *p == l.port) else {
+            continue;
+        };
+        let s = match (l.scope, specific) {
+            (Scope::Loopback, _) => Status::Pass,
+            (_, true) => Status::Fail,
+            (_, false) => Status::Warn,
+        };
+        worst = worst.max(s);
+        let reach = match l.scope {
+            Scope::Loopback => "loopback only",
+            Scope::Wildcard => "ALL interfaces",
+            Scope::Specific => "a network interface",
+        };
+        lines.push(format!(
+            "{} port {} ({label}) on {} — {reach}",
+            s.as_str(),
+            l.port,
+            l.addr
+        ));
+    }
+    lines.sort();
+    lines.dedup();
+    let summary = match worst {
+        Status::Pass if lines.is_empty() => "no known local model server is listening".to_owned(),
+        Status::Pass => "local model servers listen on loopback only".to_owned(),
+        Status::Warn => {
+            "a common model-server port is reachable from the network: confirm what it is"
+                .to_owned()
+        }
+        _ => "a local model server is reachable from the network without authentication".to_owned(),
+    };
+    Outcome::new(worst, summary).details(lines)
+}
+
+fn model_servers(listeners: Result<Vec<Listener>, String>) -> Outcome {
+    match listeners {
+        Ok(l) => judge_listeners(&l),
+        Err(e) => Outcome::skip(format!("could not list listening sockets: {e}")),
+    }
+}
+
+/// Judge agent settings: (file label, setting, value) triples.
+#[must_use]
+pub fn judge_agent_settings(found: &[(&str, &str, String)]) -> Outcome {
+    let mut worst = Status::Pass;
+    let mut lines = Vec::new();
+    for (file, key, value) in found {
+        let s = match (*key, value.as_str()) {
+            ("defaultMode", "bypassPermissions") => Status::Fail,
+            ("sandbox_mode", "danger-full-access") => Status::Fail,
+            ("approval_policy", "never") => Status::Warn,
+            _ => Status::Pass,
+        };
+        worst = worst.max(s);
+        lines.push(format!("{} {file}: {key} = {value}", s.as_str()));
+    }
+    let summary = match worst {
+        Status::Pass if lines.is_empty() => {
+            "no agent approval or sandbox overrides in user settings".to_owned()
+        }
+        Status::Pass => "agents keep approvals and sandboxing".to_owned(),
+        Status::Warn => "an agent runs commands without asking".to_owned(),
+        _ => "an agent runs with approvals bypassed or without a sandbox by default".to_owned(),
+    };
+    Outcome::new(worst, summary).details(lines)
+}
+
+fn agent_approval_mode(ctx: &Context) -> Outcome {
+    let Some(home) = ctx.home.as_deref() else {
+        return Outcome::skip("home directory unknown");
+    };
+    let mut found = Vec::new();
+    if let Some(t) = probe::read_text(&home.join(".claude/settings.json"), 1 << 20)
+        && let Some(v) = parse::json_string_field(&t, "defaultMode")
+    {
+        found.push(("~/.claude/settings.json", "defaultMode", v));
+    }
+    if let Some(t) = probe::read_text(&home.join(".codex/config.toml"), 1 << 20) {
+        for key in ["approval_policy", "sandbox_mode"] {
+            if let Some(v) = parse::toml_top_level_string(&t, key) {
+                found.push(("~/.codex/config.toml", key, v));
+            }
+        }
+    }
+    judge_agent_settings(&found)
+}
+
+fn openssl_pq() -> Outcome {
+    match probe::run("openssl", &["version"], DEFAULT_TIMEOUT) {
+        Err(probe::ProbeError::NotFound) => Outcome::skip("no `openssl` on PATH"),
+        Err(e) => Outcome::skip(format!("openssl: {e}")),
+        Ok(out) => match parse::openssl_version(&out.stdout) {
+            None => Outcome::skip("unrecognised `openssl version` output"),
+            Some(lib) if lib.has_mlkem() => Outcome::pass(format!(
+                "{} {}.{} provides ML-KEM and prefers X25519MLKEM768",
+                lib.name, lib.major, lib.minor
+            )),
+            Some(lib) => Outcome::warn(format!(
+                "{} {}.{} on PATH has no ML-KEM (OpenSSL 3.5+ needed)",
+                lib.name, lib.major, lib.minor
+            ))
+            .detail("applications linked to this library negotiate classical key exchange only"),
+        },
+    }
+}
+
+fn ssh_pq() -> Outcome {
+    match probe::run("ssh", &["-Q", "kex"], DEFAULT_TIMEOUT) {
+        Err(probe::ProbeError::NotFound) => Outcome::skip("no `ssh` on PATH"),
+        Err(e) => Outcome::skip(format!("ssh: {e}")),
+        Ok(out) => judge_ssh_kex(&parse::ssh_kex(&out.stdout)),
+    }
+}
+
+/// Judge the key-exchange list of an SSH client.
+#[must_use]
+pub fn judge_ssh_kex(kex: &[String]) -> Outcome {
+    let has = |name: &str| kex.iter().any(|k| k == name);
+    if kex.is_empty() {
+        return Outcome::skip("`ssh -Q kex` listed nothing");
+    }
+    let mut o = if has("mlkem768x25519-sha256") {
+        Outcome::pass("ML-KEM hybrid key exchange available (mlkem768x25519-sha256)")
+    } else if has("sntrup761x25519-sha512") || has("sntrup761x25519-sha512@openssh.com") {
+        Outcome::warn("only the older sntrup761 hybrid is available; no ML-KEM (OpenSSH < 9.9)")
+    } else {
+        Outcome::fail(
+            "no post-quantum key exchange: recorded sessions are exposed to later decryption",
+        )
+    };
+    if has("mlkem1024nistp384-sha384") {
+        o = o.detail("mlkem1024nistp384-sha384 is available: the CNSA 2.0 parameter set");
+    }
+    o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn identifiers_are_unique_and_prefixed() {
+        let mut ids: Vec<_> = CHECKS.iter().map(|c| c.id).collect();
+        ids.sort_unstable();
+        let before = ids.len();
+        ids.dedup();
+        assert_eq!(before, ids.len());
+        for c in CHECKS {
+            let prefix = match c.layer {
+                Layer::Core => "SAIT-CORE-",
+                Layer::Overlay => "SAIT-OVL-",
+                Layer::Underlay => "SAIT-UND-",
+            };
+            assert!(c.id.starts_with(prefix), "{}", c.id);
+        }
+    }
+
+    #[test]
+    fn credential_names_only() {
+        let ctx = Context {
+            home: None,
+            env_names: vec!["PATH".into(), "OPENAI_API_KEY".into(), "HF_TOKEN".into()],
+        };
+        let o = env_credentials(&ctx);
+        assert_eq!(o.status, Status::Warn);
+        assert_eq!(o.details.len(), 2);
+        assert!(o.details.iter().all(|d| d.contains("value not read")));
+        let clean = Context {
+            home: None,
+            env_names: vec!["PATH".into()],
+        };
+        assert_eq!(env_credentials(&clean).status, Status::Pass);
+    }
+
+    #[test]
+    fn permission_modes() {
+        assert_eq!(judge_mode(0o600), Status::Pass);
+        assert_eq!(judge_mode(0o644), Status::Warn);
+        assert_eq!(judge_mode(0o640), Status::Warn);
+        assert_eq!(judge_mode(0o664), Status::Fail);
+        assert_eq!(judge_mode(0o606), Status::Fail);
+    }
+
+    #[test]
+    fn listener_judgement() {
+        let l = |port, scope| Listener {
+            addr: "x".into(),
+            port,
+            scope,
+        };
+        assert_eq!(judge_listeners(&[]).status, Status::Pass);
+        assert_eq!(
+            judge_listeners(&[l(11434, Scope::Loopback)]).status,
+            Status::Pass
+        );
+        assert_eq!(
+            judge_listeners(&[l(11434, Scope::Wildcard)]).status,
+            Status::Fail
+        );
+        assert_eq!(
+            judge_listeners(&[l(8080, Scope::Wildcard)]).status,
+            Status::Warn
+        );
+        assert_eq!(
+            judge_listeners(&[l(22, Scope::Wildcard)]).status,
+            Status::Pass
+        );
+    }
+
+    #[test]
+    fn agent_settings_judgement() {
+        let s = |k: &'static str, v: &str| ("f", k, v.to_owned());
+        assert_eq!(judge_agent_settings(&[]).status, Status::Pass);
+        assert_eq!(
+            judge_agent_settings(&[s("defaultMode", "default")]).status,
+            Status::Pass
+        );
+        assert_eq!(
+            judge_agent_settings(&[s("defaultMode", "bypassPermissions")]).status,
+            Status::Fail
+        );
+        assert_eq!(
+            judge_agent_settings(&[s("approval_policy", "never")]).status,
+            Status::Warn
+        );
+        assert_eq!(
+            judge_agent_settings(&[s("sandbox_mode", "danger-full-access")]).status,
+            Status::Fail
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn agent_files_in_a_fixture_home() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("sait-test-{}", std::process::id()));
+        let claude = dir.join(".claude");
+        std::fs::create_dir_all(&claude).unwrap();
+        let settings = claude.join("settings.json");
+        std::fs::write(
+            &settings,
+            r#"{"permissions":{"defaultMode":"bypassPermissions"}}"#,
+        )
+        .unwrap();
+        std::fs::set_permissions(&settings, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let ctx = Context {
+            home: Some(dir.clone()),
+            env_names: vec![],
+        };
+        assert_eq!(agent_config_permissions(&ctx).status, Status::Warn);
+        assert_eq!(agent_approval_mode(&ctx).status, Status::Fail);
+        std::fs::set_permissions(&settings, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(agent_config_permissions(&ctx).status, Status::Pass);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn ssh_judgement() {
+        let v = |s: &[&str]| s.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            judge_ssh_kex(&v(&["mlkem768x25519-sha256"])).status,
+            Status::Pass
+        );
+        assert_eq!(
+            judge_ssh_kex(&v(&["sntrup761x25519-sha512"])).status,
+            Status::Warn
+        );
+        assert_eq!(
+            judge_ssh_kex(&v(&["curve25519-sha256"])).status,
+            Status::Fail
+        );
+        assert_eq!(judge_ssh_kex(&[]).status, Status::Skip);
+    }
+}

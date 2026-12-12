@@ -1,0 +1,36 @@
+[package]
+name = "sait-gui"
+version = "0.1.0"
+edition = "2024"
+# eframe/egui 0.38 declare rust-version 1.95; the CI MSRV job checks this
+# crate on 1.95 and the CLI on 1.88.
+rust-version = "1.95"
+description = "Desktop app for Secure AI Theory: read-only host, site and text checks, the control catalogue, every reference configuration, and reading settings for dyslexia and other learning differences."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/RobS96/secure-ai-theory"
+publish = false
+
+[[bin]]
+name = "sait-gui"
+path = "src/main.rs"
+
+[dependencies]
+secure-ai-theory = { path = ".." }
+# glow (OpenGL) rather than wgpu: a document-style 2D interface needs no GPU
+# compute, and glow keeps the dependency tree smaller. accesskit exposes the
+# interface to screen readers (VoiceOver, Narrator, Orca).
+eframe = { version = "0.38", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "glow",
+    "links",
+    "wayland",
+    "x11",
+] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"

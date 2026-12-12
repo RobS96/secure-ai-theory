@@ -1,0 +1,16 @@
+# Secure AI Theory: CNSA 2.0 profile for OpenSSL 3.5+. ML-KEM-1024 groups and
+# P-384 only, TLS 1.3 only. Many public servers do not offer these groups
+# yet, so use this only where CNSA 2.0 applies and both ends are controlled.
+
+openssl_conf = secure_ai_init
+
+[secure_ai_init]
+ssl_conf = secure_ai_ssl
+
+[secure_ai_ssl]
+system_default = secure_ai_tls
+
+[secure_ai_tls]
+MinProtocol = TLSv1.3
+Groups = SecP384r1MLKEM1024:MLKEM1024:secp384r1
+Ciphersuites = TLS_AES_256_GCM_SHA384

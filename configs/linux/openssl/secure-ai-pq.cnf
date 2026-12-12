@@ -1,0 +1,18 @@
+# Secure AI Theory: OpenSSL 3.5+ system TLS defaults with hybrid ML-KEM first.
+# Include from the distribution's openssl.cnf (see configs/linux/README.md);
+# test with `openssl s_client -connect host:443 -groups X25519MLKEM768`.
+# OpenSSL 3.5 (LTS) already prefers X25519MLKEM768; this file states the
+# order explicitly and removes TLS 1.0/1.1.
+
+openssl_conf = secure_ai_init
+
+[secure_ai_init]
+ssl_conf = secure_ai_ssl
+
+[secure_ai_ssl]
+system_default = secure_ai_tls
+
+[secure_ai_tls]
+MinProtocol = TLSv1.2
+# Hybrid post-quantum groups first, then classical fallbacks.
+Groups = X25519MLKEM768:SecP384r1MLKEM1024:SecP256r1MLKEM768:X25519:secp384r1:secp256r1

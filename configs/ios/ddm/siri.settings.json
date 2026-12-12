@@ -1,0 +1,8 @@
+{
+  "Type": "com.apple.configuration.siri.settings",
+  "Identifier": "com.github.robs96.secure-ai-theory.ios.siri",
+  "ServerToken": "2026-12-11.1",
+  "Payload": {
+    "AllowWhileLocked": false
+  }
+}

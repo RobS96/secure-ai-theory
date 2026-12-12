@@ -1,0 +1,28 @@
+# Secure AI Theory reference robots.txt (RFC 9309) with AI-use preferences.
+#
+# The policy it states: search engines and user-requested AI answers may read
+# the site; nobody may use it to train AI models. Replace the Sitemap line.
+# A preference binds no one: enforce what matters at the edge
+# (configs/edge/cloudflare.md, configs/edge/nginx/secure-ai.conf).
+
+# Every crawler: IETF AI Preferences (draft-ietf-aipref-vocab and -attach)
+# and Cloudflare Content Signals, stating the same intent.
+User-agent: *
+Content-Usage: train-ai=n
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+
+# Crawlers and product tokens that exist to gather training data.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: meta-externalagent
+User-agent: cohere-ai
+User-agent: Diffbot
+Disallow: /
+
+Sitemap: https://www.example.com/sitemap.xml

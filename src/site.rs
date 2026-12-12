@@ -1,0 +1,900 @@
+//! Read-only audit of a public web property: the overlay (AI-crawler and
+//! content-use preferences, vulnerability disclosure, browser security
+//! headers, edge capability) and the underlay (TLS version, post-quantum key
+//! exchange).
+//!
+//! Three `GET` requests (`/`, `/robots.txt`, `/.well-known/security.txt`),
+//! no cookies, no credentials, no request bodies. TLS is rustls on AWS-LC,
+//! verified against the operating system's trust store.
+//!
+//! Behind a TLS-inspecting proxy (a corporate secure web gateway, for
+//! example) the TLS findings describe the proxy, not the origin.
+
+use std::io::{self, Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use rustls::pki_types::ServerName;
+use rustls::{ClientConfig, ClientConnection, StreamOwned};
+use rustls_platform_verifier::BuilderVerifierExt;
+
+use crate::model::{Finding, Layer, Outcome, Status};
+
+const USER_AGENT: &str = concat!(
+    "sait/",
+    env!("CARGO_PKG_VERSION"),
+    " (+https://github.com/RobS96/secure-ai-theory)"
+);
+const MAX_BODY: usize = 512 * 1024;
+const MAX_REDIRECTS: usize = 4;
+
+/// Metadata for a site check.
+pub struct SiteCheck {
+    /// Identifier.
+    pub id: &'static str,
+    /// Layer.
+    pub layer: Layer,
+    /// Title.
+    pub title: &'static str,
+    /// Catalogue controls.
+    pub controls: &'static [&'static str],
+    /// What to do when it does not pass.
+    pub remediation: &'static str,
+}
+
+/// Every site check, in report order.
+pub static SITE_CHECKS: &[SiteCheck] = &[
+    SiteCheck {
+        id: "SAIT-SITE-OVL-01",
+        layer: Layer::Overlay,
+        title: "AI crawler and content-use preferences published",
+        controls: &["SAI-O-07"],
+        remediation: "Publish robots.txt groups for AI crawlers and a Content-Usage line (IETF AI Preferences); enforce what matters at the edge (configs/edge).",
+    },
+    SiteCheck {
+        id: "SAIT-SITE-OVL-02",
+        layer: Layer::Overlay,
+        title: "Vulnerability disclosure contact (security.txt)",
+        controls: &["SAI-O-08"],
+        remediation: "Serve /.well-known/security.txt (RFC 9116) with Contact and an Expires date under a year away (configs/edge/security.txt).",
+    },
+    SiteCheck {
+        id: "SAIT-SITE-OVL-03",
+        layer: Layer::Overlay,
+        title: "Browser security headers",
+        controls: &["SAI-O-08"],
+        remediation: "Send HSTS (max-age >= 31536000), a Content-Security-Policy with frame-ancestors, X-Content-Type-Options: nosniff, Referrer-Policy and Permissions-Policy.",
+    },
+    SiteCheck {
+        id: "SAIT-SITE-OVL-04",
+        layer: Layer::Overlay,
+        title: "Edge bot-management capability",
+        controls: &["SAI-O-06"],
+        remediation: "Front the site with a WAF / CDN that offers bot management and verified-bot (Web Bot Auth) checks, or apply the origin rate limits in configs/edge.",
+    },
+    SiteCheck {
+        id: "SAIT-SITE-UND-01",
+        layer: Layer::Underlay,
+        title: "TLS 1.3",
+        controls: &["SAI-U-10"],
+        remediation: "Enable TLS 1.3 and prefer it; keep TLS 1.2 only for a documented dependency.",
+    },
+    SiteCheck {
+        id: "SAIT-SITE-UND-02",
+        layer: Layer::Underlay,
+        title: "Hybrid post-quantum key exchange",
+        controls: &["SAI-U-02"],
+        remediation: "Use a TLS stack with ML-KEM (OpenSSL 3.5+, BoringSSL, rustls, Go 1.24+, recent CDNs) and offer X25519MLKEM768; add an ML-KEM-1024 group where CNSA 2.0 applies.",
+    },
+];
+
+fn finding(id: &str, outcome: Outcome) -> Finding {
+    let c = SITE_CHECKS
+        .iter()
+        .find(|c| c.id == id)
+        .unwrap_or(&SITE_CHECKS[0]);
+    Finding {
+        id: c.id,
+        layer: c.layer,
+        title: c.title,
+        controls: c.controls,
+        remediation: c.remediation,
+        outcome,
+    }
+}
+
+/// Which key-exchange groups to offer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Groups {
+    /// The provider default: X25519MLKEM768 first, then classical groups.
+    Default,
+    /// CNSA 2.0 probe: MLKEM1024 first, then secp384r1 only.
+    Cnsa,
+}
+
+/// A parsed `https://` URL.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Target {
+    /// Host name.
+    pub host: String,
+    /// TCP port.
+    pub port: u16,
+    /// Path and query.
+    pub path: String,
+}
+
+/// Parse an `https://host[:port][/path]` URL. Plain HTTP is refused: the
+/// point of the audit includes the TLS layer.
+///
+/// # Errors
+/// A message for anything that is not a usable HTTPS URL.
+pub fn parse_url(url: &str) -> Result<Target, String> {
+    let rest = url
+        .strip_prefix("https://")
+        .ok_or_else(|| "only https:// URLs are audited".to_owned())?;
+    let (authority, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    if authority.is_empty() || authority.contains('@') {
+        return Err("URL needs a host and must not carry credentials".into());
+    }
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((h, p)) if !h.contains(']') || h.ends_with(']') => {
+            (h, p.parse::<u16>().map_err(|_| format!("bad port {p}"))?)
+        }
+        _ => (authority, 443),
+    };
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    if host.is_empty()
+        || !host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c))
+    {
+        return Err(format!(
+            "unsupported host {host:?} (use the ASCII / punycode form)"
+        ));
+    }
+    Ok(Target {
+        host: host.to_ascii_lowercase(),
+        port,
+        path: path.to_owned(),
+    })
+}
+
+/// What the TLS handshake negotiated.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TlsInfo {
+    /// Protocol version, such as `TLSv1_3`.
+    pub version: String,
+    /// Key-exchange group, such as `X25519MLKEM768`.
+    pub group: String,
+    /// Cipher suite.
+    pub cipher: String,
+}
+
+/// An HTTP response.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Response {
+    /// Status code.
+    pub status: u16,
+    /// Headers, names lower-cased, in order.
+    pub headers: Vec<(String, String)>,
+    /// Body (de-chunked, capped).
+    pub body: Vec<u8>,
+    /// TLS details.
+    pub tls: TlsInfo,
+}
+
+impl Response {
+    /// First value of a header.
+    #[must_use]
+    pub fn header(&self, name: &str) -> Option<&str> {
+        header(&self.headers, name)
+    }
+}
+
+fn header<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
+    headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case(name))
+        .map(|(_, v)| v.as_str())
+}
+
+/// Build the TLS client configuration.
+///
+/// # Errors
+/// If the platform verifier or protocol versions cannot be set up.
+pub fn client_config(groups: Groups) -> Result<Arc<ClientConfig>, String> {
+    let mut provider = rustls::crypto::aws_lc_rs::default_provider();
+    if groups == Groups::Cnsa {
+        use rustls::crypto::aws_lc_rs::kx_group;
+        provider.kx_groups = vec![kx_group::MLKEM1024, kx_group::SECP384R1];
+    }
+    let cfg = ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
+        .map_err(|e| format!("TLS configuration: {e}"))?
+        .with_platform_verifier()
+        .map_err(|e| format!("platform certificate verifier: {e}"))?
+        .with_no_client_auth();
+    Ok(Arc::new(cfg))
+}
+
+/// Decode an HTTP/1.1 chunked body; tolerant of truncation.
+#[must_use]
+pub fn dechunk(mut body: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    while let Some(eol) = body.windows(2).position(|w| w == b"\r\n") {
+        let size_line = String::from_utf8_lossy(&body[..eol]);
+        let size_hex = size_line.split(';').next().unwrap_or("").trim();
+        let Ok(size) = usize::from_str_radix(size_hex, 16) else {
+            break;
+        };
+        body = &body[eol + 2..];
+        if size == 0 {
+            break;
+        }
+        let take = size.min(body.len());
+        out.extend_from_slice(&body[..take]);
+        body = &body[take..];
+        if body.starts_with(b"\r\n") {
+            body = &body[2..];
+        }
+    }
+    out
+}
+
+/// Response header fields, names lower-cased, in arrival order.
+pub type Headers = Vec<(String, String)>;
+
+/// Split raw HTTP/1.x response bytes into status, headers and body.
+///
+/// # Errors
+/// When the bytes are not an HTTP response.
+pub fn parse_response(raw: &[u8]) -> Result<(u16, Headers, Vec<u8>), String> {
+    let split = raw
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .ok_or_else(|| "no HTTP header terminator".to_owned())?;
+    let head = String::from_utf8_lossy(&raw[..split]);
+    let mut lines = head.split("\r\n");
+    let status_line = lines.next().unwrap_or_default();
+    let mut parts = status_line.split_whitespace();
+    let proto = parts.next().unwrap_or_default();
+    if !proto.starts_with("HTTP/") {
+        return Err(format!("not an HTTP response: {status_line:?}"));
+    }
+    let status = parts
+        .next()
+        .and_then(|s| s.parse::<u16>().ok())
+        .ok_or_else(|| format!("bad status line {status_line:?}"))?;
+    let headers: Vec<(String, String)> = lines
+        .filter_map(|l| {
+            let (k, v) = l.split_once(':')?;
+            Some((k.trim().to_ascii_lowercase(), v.trim().to_owned()))
+        })
+        .collect();
+    let mut body = raw[split + 4..].to_vec();
+    if header(&headers, "transfer-encoding")
+        .is_some_and(|v| v.to_ascii_lowercase().contains("chunked"))
+    {
+        body = dechunk(&body);
+    }
+    Ok((status, headers, body))
+}
+
+fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<Response, String> {
+    let name = ServerName::try_from(t.host.clone()).map_err(|e| format!("server name: {e}"))?;
+    let addrs: Vec<_> = (t.host.as_str(), t.port)
+        .to_socket_addrs()
+        .map_err(|e| format!("resolve {}: {e}", t.host))?
+        .collect();
+    let mut last = String::from("no addresses");
+    let mut sock = None;
+    for a in addrs {
+        match TcpStream::connect_timeout(&a, timeout) {
+            Ok(s) => {
+                sock = Some(s);
+                break;
+            }
+            Err(e) => last = format!("connect {a}: {e}"),
+        }
+    }
+    let sock = sock.ok_or(last)?;
+    sock.set_read_timeout(Some(timeout))
+        .map_err(|e| e.to_string())?;
+    sock.set_write_timeout(Some(timeout))
+        .map_err(|e| e.to_string())?;
+    let conn = ClientConnection::new(cfg.clone(), name).map_err(|e| e.to_string())?;
+    let mut tls = StreamOwned::new(conn, sock);
+    let host_header = if t.port == 443 {
+        t.host.clone()
+    } else {
+        format!("{}:{}", t.host, t.port)
+    };
+    let req = format!(
+        "GET {} HTTP/1.1\r\nHost: {host_header}\r\nUser-Agent: {USER_AGENT}\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
+        t.path
+    );
+    tls.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+    let mut raw = Vec::new();
+    let mut buf = [0u8; 16 * 1024];
+    loop {
+        match tls.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                raw.extend_from_slice(&buf[..n]);
+                if raw.len() > MAX_BODY {
+                    break;
+                }
+            }
+            // Many servers close without close_notify after `Connection: close`.
+            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => break,
+            Err(e) if raw.is_empty() => return Err(e.to_string()),
+            Err(_) => break,
+        }
+    }
+    let tls_info = TlsInfo {
+        version: tls
+            .conn
+            .protocol_version()
+            .map(|v| format!("{v:?}"))
+            .unwrap_or_default(),
+        group: tls
+            .conn
+            .negotiated_key_exchange_group()
+            .map(|g| format!("{:?}", g.name()))
+            .unwrap_or_default(),
+        cipher: tls
+            .conn
+            .negotiated_cipher_suite()
+            .map(|c| format!("{:?}", c.suite()))
+            .unwrap_or_default(),
+    };
+    let (status, headers, body) = parse_response(&raw)?;
+    Ok(Response {
+        status,
+        headers,
+        body,
+        tls: tls_info,
+    })
+}
+
+/// GET with up to [`MAX_REDIRECTS`] HTTPS redirects. Returns the final
+/// response and the redirect chain.
+///
+/// # Errors
+/// Network, TLS or HTTP errors, as text.
+pub fn get(
+    cfg: &Arc<ClientConfig>,
+    start: &Target,
+    timeout: Duration,
+) -> Result<(Response, Vec<String>), String> {
+    let mut t = start.clone();
+    let mut chain = Vec::new();
+    for _ in 0..=MAX_REDIRECTS {
+        let r = fetch_once(cfg, &t, timeout)?;
+        if !matches!(r.status, 301 | 302 | 303 | 307 | 308) {
+            return Ok((r, chain));
+        }
+        let Some(loc) = r.header("location").map(str::to_owned) else {
+            return Ok((r, chain));
+        };
+        chain.push(format!("{} -> {loc}", r.status));
+        t = if loc.starts_with("https://") {
+            parse_url(&loc)?
+        } else if loc.starts_with('/') {
+            Target { path: loc, ..t }
+        } else {
+            // A downgrade to http:// or an odd relative form: stop here.
+            return Ok((r, chain));
+        };
+    }
+    Err("too many redirects".into())
+}
+
+/// Known AI crawler and agent user-agent tokens.
+pub const AI_CRAWLERS: &[&str] = &[
+    "GPTBot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "ClaudeBot",
+    "Claude-User",
+    "Claude-SearchBot",
+    "anthropic-ai",
+    "Google-Extended",
+    "Applebot-Extended",
+    "PerplexityBot",
+    "Perplexity-User",
+    "CCBot",
+    "Bytespider",
+    "meta-externalagent",
+    "Amazonbot",
+    "cohere-ai",
+    "Diffbot",
+    "DuckAssistBot",
+    "MistralAI-User",
+];
+
+/// Judge a robots.txt response.
+#[must_use]
+pub fn analyze_robots(status: u16, body: &str) -> Outcome {
+    match status {
+        200 => {}
+        404 | 410 => {
+            return Outcome::warn("no robots.txt: no AI-use preference is published")
+                .detail("RFC 9309 treats a missing file as 'allow everything'");
+        }
+        s if s >= 500 => {
+            return Outcome::warn(format!(
+                "robots.txt returned {s}: crawlers must treat the site as disallowed, then retry"
+            ));
+        }
+        s => return Outcome::warn(format!("robots.txt returned HTTP {s}")),
+    }
+    let mut usage = Vec::new();
+    let mut signals = Vec::new();
+    let mut agents = Vec::new();
+    for line in body.lines() {
+        let l = line.split('#').next().unwrap_or("").trim();
+        let Some((k, v)) = l.split_once(':') else {
+            continue;
+        };
+        let (k, v) = (k.trim().to_ascii_lowercase(), v.trim());
+        match k.as_str() {
+            "content-usage" => usage.push(v.to_owned()),
+            "content-signal" => signals.push(v.to_owned()),
+            "user-agent" => {
+                if let Some(a) = AI_CRAWLERS.iter().find(|a| a.eq_ignore_ascii_case(v)) {
+                    agents.push((*a).to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
+    agents.sort();
+    agents.dedup();
+    let mut o = if usage.is_empty() && signals.is_empty() && agents.is_empty() {
+        Outcome::warn("robots.txt states no AI-use preference")
+    } else {
+        Outcome::pass("robots.txt publishes AI-use preferences")
+    };
+    for u in &usage {
+        o = o.detail(format!("Content-Usage: {u}"));
+    }
+    for s in &signals {
+        o = o.detail(format!("Content-Signal: {s}"));
+    }
+    if !agents.is_empty() {
+        o = o.detail(format!(
+            "groups for {} AI agent(s): {}",
+            agents.len(),
+            agents.join(", ")
+        ));
+    }
+    o.detail("robots.txt is a request, not enforcement: enforce at the edge")
+}
+
+/// Days since 1970-01-01 for a civil date (proleptic Gregorian).
+#[must_use]
+pub fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let m = i64::from(m);
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + i64::from(d) - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+fn parse_ymd(s: &str) -> Option<(i64, u32, u32)> {
+    let date = s.trim().get(..10)?;
+    let mut p = date.split('-');
+    let y = p.next()?.parse().ok()?;
+    let m = p.next()?.parse().ok()?;
+    let d = p.next()?.parse().ok()?;
+    ((1..=12).contains(&m) && (1..=31).contains(&d)).then_some((y, m, d))
+}
+
+/// Today as days since the epoch (UTC).
+#[must_use]
+pub fn today() -> i64 {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    i64::try_from(secs / 86_400).unwrap_or(0)
+}
+
+/// Judge a security.txt response against RFC 9116.
+#[must_use]
+pub fn analyze_security_txt(status: u16, body: &str, today_days: i64) -> Outcome {
+    if status != 200 {
+        return Outcome::warn(format!(
+            "no security.txt (HTTP {status}): researchers have no published route to report a flaw"
+        ));
+    }
+    if body.trim_start().starts_with('<') {
+        return Outcome::warn("security.txt URL serves HTML (a soft 404), not an RFC 9116 file");
+    }
+    let field = |name: &str| {
+        body.lines().find_map(|l| {
+            let (k, v) = l.split_once(':')?;
+            k.trim()
+                .eq_ignore_ascii_case(name)
+                .then(|| v.trim().to_owned())
+        })
+    };
+    let contact = field("contact");
+    let expires = field("expires");
+    let mut o = match (&contact, &expires) {
+        (None, _) => Outcome::warn("security.txt has no Contact field"),
+        (_, None) => Outcome::warn("security.txt has no Expires field (required by RFC 9116)"),
+        (Some(_), Some(e)) => match parse_ymd(e) {
+            None => Outcome::warn(format!("unparseable Expires: {e}")),
+            Some((y, m, d)) => {
+                let left = days_from_civil(y, m, d) - today_days;
+                if left < 0 {
+                    Outcome::fail(format!("security.txt expired {} day(s) ago", -left))
+                } else if left > 366 {
+                    Outcome::warn(format!(
+                        "Expires is {left} days away; RFC 9116 recommends under a year"
+                    ))
+                } else {
+                    Outcome::pass(format!("security.txt is current ({left} days to expiry)"))
+                }
+            }
+        },
+    };
+    if let Some(c) = contact {
+        o = o.detail(format!("Contact: {c}"));
+    }
+    o
+}
+
+fn hsts_max_age(v: &str) -> Option<u64> {
+    v.split(';').find_map(|p| {
+        let (k, val) = p.trim().split_once('=')?;
+        k.trim()
+            .eq_ignore_ascii_case("max-age")
+            .then(|| val.trim().trim_matches('"').parse().ok())?
+    })
+}
+
+/// Judge browser security headers.
+#[must_use]
+pub fn analyze_headers(headers: &[(String, String)]) -> Outcome {
+    let mut worst = Status::Pass;
+    let mut lines = Vec::new();
+    let mut note = |s: Status, line: String| {
+        worst = worst.max(s);
+        lines.push(format!("{} {line}", s.as_str()));
+    };
+    match header(headers, "strict-transport-security") {
+        None => note(Status::Fail, "Strict-Transport-Security missing".into()),
+        Some(v) => match hsts_max_age(v) {
+            Some(age) if age >= 31_536_000 => note(Status::Pass, format!("HSTS max-age={age}")),
+            Some(age) => note(Status::Warn, format!("HSTS max-age={age} (under one year)")),
+            None => note(Status::Warn, "HSTS without a max-age".into()),
+        },
+    }
+    let csp = header(headers, "content-security-policy");
+    match csp {
+        Some(v) if v.to_ascii_lowercase().contains("frame-ancestors") => {
+            note(
+                Status::Pass,
+                "Content-Security-Policy with frame-ancestors".into(),
+            );
+        }
+        Some(_) => {
+            if header(headers, "x-frame-options").is_some() {
+                note(
+                    Status::Pass,
+                    "Content-Security-Policy, framing limited by X-Frame-Options".into(),
+                );
+            } else {
+                note(
+                    Status::Warn,
+                    "Content-Security-Policy without frame-ancestors (clickjacking)".into(),
+                );
+            }
+        }
+        None => note(Status::Warn, "Content-Security-Policy missing".into()),
+    }
+    match header(headers, "x-content-type-options") {
+        Some(v) if v.eq_ignore_ascii_case("nosniff") => {
+            note(Status::Pass, "X-Content-Type-Options: nosniff".into())
+        }
+        _ => note(
+            Status::Warn,
+            "X-Content-Type-Options: nosniff missing".into(),
+        ),
+    }
+    for (h, label) in [
+        ("referrer-policy", "Referrer-Policy"),
+        ("permissions-policy", "Permissions-Policy"),
+    ] {
+        if header(headers, h).is_some() {
+            note(Status::Pass, format!("{label} present"));
+        } else {
+            note(Status::Warn, format!("{label} missing"));
+        }
+    }
+    let summary = match worst {
+        Status::Pass => "all recommended security headers are present",
+        Status::Warn => "some recommended security headers are missing or weak",
+        _ => "HSTS is missing: the first visit can be downgraded",
+    };
+    Outcome::new(worst, summary).details(lines)
+}
+
+/// Identify a CDN / edge platform from response headers.
+#[must_use]
+pub fn detect_edge(headers: &[(String, String)]) -> Option<&'static str> {
+    let has = |n: &str| header(headers, n).is_some();
+    let server = header(headers, "server").unwrap_or("").to_ascii_lowercase();
+    let via = header(headers, "via").unwrap_or("").to_ascii_lowercase();
+    if has("cf-ray") || server == "cloudflare" {
+        Some("Cloudflare")
+    } else if has("x-amz-cf-id") {
+        Some("Amazon CloudFront")
+    } else if has("x-azure-ref") {
+        Some("Azure Front Door")
+    } else if server.contains("akamai") || has("x-akamai-transformed") {
+        Some("Akamai")
+    } else if has("x-fastly-request-id")
+        || header(headers, "x-served-by").is_some_and(|v| v.contains("cache-"))
+    {
+        Some("Fastly")
+    } else if has("x-vercel-id") {
+        Some("Vercel")
+    } else if via.contains("google") || server.contains("google frontend") {
+        Some("Google Cloud")
+    } else {
+        None
+    }
+}
+
+/// Judge the negotiated TLS version.
+#[must_use]
+pub fn analyze_tls_version(v: &str) -> Outcome {
+    match v {
+        "TLSv1_3" => Outcome::pass("TLS 1.3 negotiated"),
+        "TLSv1_2" => Outcome::warn("TLS 1.2 negotiated: the server does not offer TLS 1.3"),
+        "" => Outcome::skip("TLS version unknown"),
+        other => Outcome::fail(format!("{other} negotiated")),
+    }
+}
+
+/// Judge the negotiated key-exchange group.
+#[must_use]
+pub fn analyze_group(group: &str, offered: Groups) -> Outcome {
+    let g = group.to_ascii_uppercase();
+    let mut o = if g.contains("MLKEM1024") {
+        Outcome::pass(format!(
+            "{group} negotiated: ML-KEM-1024, the CNSA 2.0 parameter set"
+        ))
+    } else if g.contains("MLKEM") {
+        Outcome::pass(format!(
+            "{group} negotiated: hybrid post-quantum key exchange"
+        ))
+    } else if group.is_empty() {
+        Outcome::skip("key-exchange group unknown")
+    } else {
+        Outcome::warn(format!(
+            "{group} negotiated: classical key exchange, exposed to harvest-now-decrypt-later"
+        ))
+    };
+    if offered == Groups::Cnsa {
+        o = o.detail("offered only MLKEM1024 and secp384r1 (--cnsa)");
+    }
+    o.detail("behind a TLS-inspecting proxy this describes the proxy, not the origin")
+}
+
+/// Audit a site. `Err` means the site could not be reached at all.
+///
+/// # Errors
+/// When the URL is invalid or the first request fails for a network reason.
+pub fn audit(url: &str, groups: Groups, timeout: Duration) -> Result<Vec<Finding>, String> {
+    let target = parse_url(url)?;
+    let cfg = client_config(groups)?;
+    let root = match get(&cfg, &target, timeout) {
+        Ok((r, _)) => r,
+        Err(e) if e.to_lowercase().contains("certificate") => {
+            return Ok(vec![finding(
+                "SAIT-SITE-UND-01",
+                Outcome::fail("TLS handshake failed certificate verification").detail(e),
+            )]);
+        }
+        Err(e) if groups == Groups::Cnsa && e.to_lowercase().contains("handshake") => {
+            return Ok(vec![finding(
+                "SAIT-SITE-UND-02",
+                Outcome::warn("the server accepts neither MLKEM1024 nor secp384r1").detail(e),
+            )]);
+        }
+        Err(e) => return Err(e),
+    };
+    let mut out = Vec::new();
+
+    let base = Target {
+        path: String::new(),
+        ..target.clone()
+    };
+    let at = |path: &str| Target {
+        path: path.to_owned(),
+        ..base.clone()
+    };
+    match get(&cfg, &at("/robots.txt"), timeout) {
+        Ok((r, _)) => out.push(finding(
+            "SAIT-SITE-OVL-01",
+            analyze_robots(r.status, &String::from_utf8_lossy(&r.body)),
+        )),
+        Err(e) => out.push(finding(
+            "SAIT-SITE-OVL-01",
+            Outcome::skip(format!("robots.txt: {e}")),
+        )),
+    }
+    match get(&cfg, &at("/.well-known/security.txt"), timeout) {
+        Ok((r, _)) => out.push(finding(
+            "SAIT-SITE-OVL-02",
+            analyze_security_txt(r.status, &String::from_utf8_lossy(&r.body), today()),
+        )),
+        Err(e) => out.push(finding(
+            "SAIT-SITE-OVL-02",
+            Outcome::skip(format!("security.txt: {e}")),
+        )),
+    }
+    out.push(finding("SAIT-SITE-OVL-03", analyze_headers(&root.headers)));
+    out.push(finding(
+        "SAIT-SITE-OVL-04",
+        match detect_edge(&root.headers) {
+            Some(edge) => Outcome::info(format!(
+                "served through {edge}: bot management can be enforced at that edge"
+            )),
+            None => Outcome::info(
+                "no CDN fingerprint: bot management and rate limits must run at the origin",
+            ),
+        },
+    ));
+    out.push(finding(
+        "SAIT-SITE-UND-01",
+        analyze_tls_version(&root.tls.version).detail(format!("cipher suite: {}", root.tls.cipher)),
+    ));
+    out.push(finding(
+        "SAIT-SITE-UND-02",
+        analyze_group(&root.tls.group, groups),
+    ));
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn url_parsing() {
+        let t = parse_url("https://Example.com").unwrap();
+        assert_eq!(
+            (t.host.as_str(), t.port, t.path.as_str()),
+            ("example.com", 443, "/")
+        );
+        let t = parse_url("https://example.com:8443/a?b=c").unwrap();
+        assert_eq!((t.port, t.path.as_str()), (8443, "/a?b=c"));
+        assert!(parse_url("http://example.com").is_err());
+        assert!(parse_url("https://user:pw@example.com").is_err());
+        assert!(parse_url("https://").is_err());
+        assert!(parse_url("https://bad host/").is_err());
+    }
+
+    #[test]
+    fn response_parsing_and_chunking() {
+        let raw = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nX-A: 1\r\n\r\n4\r\nWiki\r\n5;ext=1\r\npedia\r\n0\r\n\r\n";
+        let (s, h, b) = parse_response(raw).unwrap();
+        assert_eq!(s, 200);
+        assert_eq!(header(&h, "X-A"), Some("1"));
+        assert_eq!(b, b"Wikipedia");
+        assert!(parse_response(b"garbage").is_err());
+        assert!(parse_response(b"SSH-2.0\r\n\r\n").is_err());
+        // Truncated chunk keeps what arrived.
+        assert_eq!(dechunk(b"a\r\n0123"), b"0123");
+    }
+
+    #[test]
+    fn robots_preferences() {
+        let body = "User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /\n\nContent-Usage: train-ai=n, search=y\n# Content-Signal: ai-train=no\n";
+        let o = analyze_robots(200, body);
+        assert_eq!(o.status, Status::Pass);
+        assert!(o.details.iter().any(|d| d.contains("train-ai=n")));
+        assert!(o.details.iter().any(|d| d.contains("ClaudeBot, GPTBot")));
+        // The commented-out signal is ignored.
+        assert!(!o.details.iter().any(|d| d.starts_with("Content-Signal")));
+        assert_eq!(
+            analyze_robots(200, "User-agent: *\nDisallow:\n").status,
+            Status::Warn
+        );
+        assert_eq!(analyze_robots(404, "").status, Status::Warn);
+    }
+
+    #[test]
+    fn security_txt_dates() {
+        let today = days_from_civil(2026, 12, 11);
+        assert_eq!(days_from_civil(1970, 1, 1), 0);
+        assert_eq!(days_from_civil(2000, 3, 1), 11_017);
+        let ok = "Contact: mailto:security@example.com\nExpires: 2027-06-30T00:00:00Z\n";
+        assert_eq!(analyze_security_txt(200, ok, today).status, Status::Pass);
+        let old = "Contact: https://example.com/report\nExpires: 2026-01-01T00:00:00.000Z\n";
+        assert_eq!(analyze_security_txt(200, old, today).status, Status::Fail);
+        let far = "Contact: x\nExpires: 2030-01-01T00:00:00Z\n";
+        assert_eq!(analyze_security_txt(200, far, today).status, Status::Warn);
+        assert_eq!(
+            analyze_security_txt(200, "Contact: x\n", today).status,
+            Status::Warn
+        );
+        assert_eq!(
+            analyze_security_txt(200, "<html>", today).status,
+            Status::Warn
+        );
+        assert_eq!(analyze_security_txt(404, "", today).status, Status::Warn);
+    }
+
+    #[test]
+    fn header_judgement() {
+        let h = |pairs: &[(&str, &str)]| {
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect::<Vec<_>>()
+        };
+        let good = h(&[
+            (
+                "strict-transport-security",
+                "max-age=63072000; includeSubDomains; preload",
+            ),
+            (
+                "content-security-policy",
+                "default-src 'self'; frame-ancestors 'none'",
+            ),
+            ("x-content-type-options", "nosniff"),
+            ("referrer-policy", "no-referrer"),
+            ("permissions-policy", "camera=()"),
+        ]);
+        assert_eq!(analyze_headers(&good).status, Status::Pass);
+        let short = h(&[("strict-transport-security", "max-age=300")]);
+        assert_eq!(analyze_headers(&short).status, Status::Warn);
+        assert_eq!(analyze_headers(&[]).status, Status::Fail);
+    }
+
+    #[test]
+    fn edge_and_tls_judgement() {
+        let h = vec![("cf-ray".to_owned(), "abc-LHR".to_owned())];
+        assert_eq!(detect_edge(&h), Some("Cloudflare"));
+        assert_eq!(detect_edge(&[]), None);
+        assert_eq!(analyze_tls_version("TLSv1_3").status, Status::Pass);
+        assert_eq!(analyze_tls_version("TLSv1_2").status, Status::Warn);
+        assert_eq!(
+            analyze_group("X25519MLKEM768", Groups::Default).status,
+            Status::Pass
+        );
+        assert_eq!(
+            analyze_group("MLKEM1024", Groups::Cnsa).status,
+            Status::Pass
+        );
+        assert_eq!(
+            analyze_group("X25519", Groups::Default).status,
+            Status::Warn
+        );
+    }
+
+    #[test]
+    fn site_checks_are_well_formed() {
+        for c in SITE_CHECKS {
+            assert!(c.id.starts_with("SAIT-SITE-"));
+            assert!(!c.controls.is_empty());
+        }
+        assert_eq!(
+            finding("SAIT-SITE-UND-02", Outcome::info("x")).id,
+            "SAIT-SITE-UND-02"
+        );
+    }
+}

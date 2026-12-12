@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Application firewall</string>
+			<key>PayloadIdentifier</key>
+			<string>com.github.robs96.secure-ai-theory.macos.firewall</string>
+			<key>PayloadType</key>
+			<string>com.apple.security.firewall</string>
+			<key>PayloadUUID</key>
+			<string>A4F6F08C-BAC1-43BE-BD3E-4E9B14913230</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>EnableFirewall</key>
+			<true/>
+			<key>EnableStealthMode</key>
+			<true/>
+			<key>BlockAllIncoming</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Software update</string>
+			<key>PayloadIdentifier</key>
+			<string>com.github.robs96.secure-ai-theory.macos.softwareupdate</string>
+			<key>PayloadType</key>
+			<string>com.apple.SoftwareUpdate</string>
+			<key>PayloadUUID</key>
+			<string>4872675E-B89A-4776-A9C9-559626B3E1A9</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>AutomaticCheckEnabled</key>
+			<true/>
+			<key>AutomaticDownload</key>
+			<true/>
+			<key>CriticalUpdateInstall</key>
+			<true/>
+			<key>ConfigDataInstall</key>
+			<true/>
+			<key>AutomaticallyInstallMacOSUpdates</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Gatekeeper</string>
+			<key>PayloadIdentifier</key>
+			<string>com.github.robs96.secure-ai-theory.macos.gatekeeper</string>
+			<key>PayloadType</key>
+			<string>com.apple.systempolicy.control</string>
+			<key>PayloadUUID</key>
+			<string>A24BDD21-4F8A-4DE9-9C91-B709B372641C</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>EnableAssessment</key>
+			<true/>
+			<key>AllowIdentifiedDevelopers</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Screen lock</string>
+			<key>PayloadIdentifier</key>
+			<string>com.github.robs96.secure-ai-theory.macos.screensaver</string>
+			<key>PayloadType</key>
+			<string>com.apple.screensaver</string>
+			<key>PayloadUUID</key>
+			<string>0C544AA8-B857-4F31-BC52-21441D78F5E6</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>askForPassword</key>
+			<true/>
+			<key>askForPasswordDelay</key>
+			<integer>0</integer>
+			<key>idleTime</key>
+			<integer>600</integer>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>External AI integrations (macOS 15.2 to 26.3)</string>
+			<key>PayloadIdentifier</key>
+			<string>com.github.robs96.secure-ai-theory.macos.restrictions</string>
+			<key>PayloadType</key>
+			<string>com.apple.applicationaccess</string>
+			<key>PayloadUUID</key>
+			<string>559B6D4D-ED35-4335-BF92-19879DE0904B</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>allowExternalIntelligenceIntegrations</key>
+			<false/>
+			<key>allowExternalIntelligenceIntegrationsSignIn</key>
+			<false/>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Secure AI Theory reference profile for macOS: application firewall with stealth mode, automatic security updates, Gatekeeper, immediate screen lock, and no third-party (external) AI integrations. On macOS 26.4 and later, also deploy configs/macos/ddm/ for the AI settings. Review before deploying; see configs/macos/README.md.</string>
+	<key>PayloadDisplayName</key>
+	<string>Secure AI Theory: macOS baseline</string>
+	<key>PayloadIdentifier</key>
+	<string>com.github.robs96.secure-ai-theory.macos</string>
+	<key>PayloadOrganization</key>
+	<string>Secure AI Theory (reference configuration)</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>D507A12A-0A88-436D-B433-3C09398A0504</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
