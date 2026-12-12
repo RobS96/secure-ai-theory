@@ -1,0 +1,579 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the older run; runs on main and on
+# tags are never cancelled, so every merge and every release gets a full run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build deps (GUI windowing)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev pkg-config
+
+      # The runner's own rustup: no third-party action between the checkout
+      # and the compiler.
+      - name: Install the stable toolchain
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main saves a cache; pull requests restore main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # A release run builds from the locked tree alone, never from a cache.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --workspace
+
+      - name: Docs
+        if: runner.os == 'Linux'
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --locked --workspace --no-deps --document-private-items
+
+      # The checker on the runner itself: every check must run to an outcome
+      # (a FAIL on a CI image is expected and not an error; a crash is).
+      - name: Run sait
+        shell: bash
+        run: |
+          set -uo pipefail
+          PY=$(command -v python3 || command -v python)
+          cargo run --locked --quiet --bin sait -- self-test
+          cargo run --locked --quiet --bin sait -- check --json > check.json; rc=$?
+          [ "$rc" -le 1 ] || { echo "sait check exited $rc"; exit 1; }
+          "$PY" -c "import json,sys; d=json.load(open('check.json')); print(d['summary']); sys.exit(0 if d['findings'] else 1)"
+          "$PY" -c "open('hidden.txt','w',encoding='utf-8').write('a\\u200bb\\U000E0041\\n')"
+          cargo run --locked --quiet --bin sait -- scan-text hidden.txt; rc=$?
+          [ "$rc" -eq 1 ] || { echo "scan-text missed hidden text (exit $rc)"; exit 1; }
+
+  # FIPS 140-3 build: the AWS-LC FIPS module needs CMake and Go.
+  fips:
+    name: FIPS build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Build and self-test with --features fips
+        run: |
+          cargo build --locked --release -p secure-ai-theory --features fips
+          ./target/release/sait self-test
+
+  # The minimum Rust versions Cargo.toml declares must build.
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux build deps (GUI windowing)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev pkg-config
+      - name: Install the declared toolchains
+        run: rustup toolchain install 1.88 1.95 --profile minimal
+      - name: Library and CLI on 1.88
+        run: cargo +1.88 check --locked -p secure-ai-theory
+      - name: Desktop app on 1.95
+        run: cargo +1.95 check --locked -p sait-gui
+
+  # cargo-deny checks the whole dependency graph whatever the host, so one
+  # runner is enough. Built from crates.io at a pinned version.
+  supply-chain:
+    name: Supply chain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install cargo-deny
+        run: cargo install --locked cargo-deny@0.19.9
+      - name: Advisories, bans, licences and sources (whole workspace)
+        run: cargo deny --workspace --locked check
+
+  # Every Markdown file and control statement in its layer's English, the
+  # linter's own tests, and a spelling check.
+  docs:
+    name: Docs and locales
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Locale lint
+        run: python3 tools/locale_lint.py
+      - name: Locale linter tests
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Install typos (pinned wheel hashes)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --require-hashes --only-binary=:all: -r .github/workflow-tools/requirements.txt
+      - name: Spelling
+        run: |
+          "$RUNNER_TEMP/tools/bin/typos" --config _typos.toml \
+            src gui/src tools configs docs/core docs/os docs/theory docs/compliance/README.md \
+            README.md SECURITY.md CONTRIBUTING.md
+
+  # The reference configurations, checked by the tools that will read them.
+  configs-linux:
+    name: Configs (Linux tools)
+    # 26.04: OpenSSH 10 (mlkem768x25519-sha256) and OpenSSL 3.5 (ML-KEM groups).
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: JSON and TOML parse
+        run: |
+          set -euo pipefail
+          find configs controls -name '*.json' -print0 | xargs -0 -n1 python3 -m json.tool > /dev/null
+          find configs -name '*.toml' -print0 \
+            | xargs -0 python3 -c "import tomllib,sys; [tomllib.load(open(p,'rb')) for p in sys.argv[1:]]"
+      - name: Install OpenSSH server and nginx
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssh-server nginx
+          ssh -V; nginx -v; openssl version
+      - name: sshd accepts the server drop-in
+        run: sudo /usr/sbin/sshd -t -f configs/linux/sshd_config.d/50-secure-ai.conf
+      - name: ssh resolves the client drop-in
+        run: ssh -G -F configs/linux/ssh_config.d/50-secure-ai.conf example.org | grep -i '^kexalgorithms mlkem768x25519-sha256'
+      - name: OpenSSL accepts both configurations
+        run: |
+          set -euo pipefail
+          for cnf in configs/linux/openssl/*.cnf; do
+            OPENSSL_CONF="$cnf" openssl list -providers > /dev/null
+          done
+          openssl list -kem-algorithms | grep -i mlkem
+      - name: nginx accepts the edge configuration
+        run: |
+          set -euo pipefail
+          d=/etc/ssl/ai.example.com
+          sudo mkdir -p "$d" /var/www/ai.example.com
+          sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes -days 1 \
+            -subj /CN=ai.example.com -keyout "$d/privkey.pem" -out "$d/fullchain.pem"
+          sudo cp configs/edge/nginx/secure-ai.conf /etc/nginx/conf.d/secure-ai.conf
+          sudo nginx -t
+
+  configs-macos:
+    name: Configs (macOS tools)
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: plutil lints every configuration profile
+        run: find configs -name '*.mobileconfig' -print0 | xargs -0 plutil -lint
+
+  # One CycloneDX 1.7 (ECMA-424 2nd edition) SBOM per binary crate and
+  # platform, TLP:CLEAR because the repository is public. Generated in a job
+  # of its own that never sees the release binaries.
+  sbom:
+    name: SBOMs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generate
+        run: |
+          set -euo pipefail
+          cargo install --locked cargo-cyclonedx@0.5.10
+          while read -r label target <&3; do
+            cargo cyclonedx --format json --spec-version 1.7 --override-filename sbom --target "$target"
+            mkdir -p "sbom/$label"
+            for pair in "secure-ai-theory:." "sait-gui:gui"; do
+              crate=${pair%%:*}; dir=${pair#*:}
+              f="sbom/$label/$crate.cdx.json"
+              mv "$dir/sbom.json" "$f"
+              jq '.metadata.distributionConstraints = {"tlp": "CLEAR"}' "$f" > "$f.tmp"
+              mv "$f.tmp" "$f"
+              jq -e '.bomFormat == "CycloneDX" and .specVersion == "1.7"
+                and .metadata.distributionConstraints.tlp == "CLEAR"' "$f" >/dev/null
+            done
+          done 3<<'TARGETS'
+          linux-x86_64 x86_64-unknown-linux-gnu
+          macos-universal aarch64-apple-darwin
+          windows-x86_64 x86_64-pc-windows-msvc
+          TARGETS
+          ls -l sbom/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Builds exactly what a release ships, on every run, so a packaging break
+  # shows on the pull request rather than after a tag is public. Named runner
+  # images: the Linux image sets the oldest glibc the binaries need.
+  package:
+    name: Package (${{ matrix.label }})
+    needs: sbom
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04 # glibc 2.35: Ubuntu 22.04+, Debian 12+, current Fedora and Arch
+            label: linux-x86_64
+          - os: macos-26
+            label: macos-universal
+          - os: windows-2025
+            label: windows-x86_64
+    env:
+      VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dev' }}
+      LABEL: ${{ matrix.label }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build deps (GUI windowing)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev pkg-config
+
+      - name: Install the stable toolchain
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+
+      - name: Build
+        if: runner.os != 'macOS'
+        run: cargo build --locked --workspace --release
+
+      - name: Build (universal binaries)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          cargo build --locked --workspace --release --target x86_64-apple-darwin
+          cargo build --locked --workspace --release --target aarch64-apple-darwin
+          mkdir -p target/release
+          for bin in sait sait-gui; do
+            lipo -create target/x86_64-apple-darwin/release/$bin target/aarch64-apple-darwin/release/$bin \
+              -output target/release/$bin
+          done
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: sbom-all
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="secure-ai-theory-${VERSION}-${LABEL}"
+          mkdir -p "stage/$base/sbom" dist
+          cp README.md LICENSE-MIT LICENSE-APACHE NOTICE CHANGELOG.md DISCLAIMER.md "stage/$base/"
+          cp docs/verify-downloads.md "stage/$base/VERIFY.md"
+          cp "sbom-all/$LABEL"/*.cdx.json "stage/$base/sbom/"
+          {
+            echo "repository: $GITHUB_REPOSITORY"
+            echo "ref: $GITHUB_REF_NAME"
+            echo "commit: $GITHUB_SHA"
+            echo "platform: $LABEL"
+            echo "runner-image: ${ImageOS:-?} ${ImageVersion:-?}"
+            rustc -vV | sed 's/^/rustc: /'
+            echo "cargo: $(cargo -V)"
+            if command -v sha256sum >/dev/null; then lock=$(sha256sum Cargo.lock); else lock=$(shasum -a 256 Cargo.lock); fi
+            echo "Cargo.lock-sha256: ${lock%% *}"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > "stage/$base/BUILD-INFO.txt"
+          cat "stage/$base/BUILD-INFO.txt"
+          for crate in secure-ai-theory sait-gui; do
+            cp "stage/$base/sbom/$crate.cdx.json" "dist/${base}-${crate}.cdx.json"
+          done
+          case "$RUNNER_OS" in
+            Windows)
+              cp target/release/sait.exe target/release/sait-gui.exe "stage/$base/"
+              (cd stage && 7z a "../dist/$base.zip" "$base" >/dev/null) ;;
+            macOS)
+              # An app bundle for the desktop app, ad-hoc signed so that
+              # Gatekeeper offers "Open Anyway" rather than reporting it damaged.
+              app="stage/$base/Secure AI Theory.app"
+              mkdir -p "$app/Contents/MacOS"
+              cp target/release/sait-gui "$app/Contents/MacOS/"
+              plain_version=${VERSION#v}
+              cat > "$app/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Secure AI Theory</string>
+            <key>CFBundleDisplayName</key><string>Secure AI Theory</string>
+            <key>CFBundleIdentifier</key><string>io.github.robs96.secure-ai-theory</string>
+            <key>CFBundleExecutable</key><string>sait-gui</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${plain_version}</string>
+            <key>CFBundleVersion</key><string>${plain_version}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+              plutil -lint "$app/Contents/Info.plist"
+              codesign --force --sign - --timestamp=none "$app"
+              cp target/release/sait "stage/$base/"
+              ditto -c -k --keepParent "stage/$base" "dist/$base.zip" ;;
+            *)
+              cp target/release/sait target/release/sait-gui "stage/$base/"
+              tar -czf "dist/$base.tar.gz" -C stage "$base" ;;
+          esac
+
+      # Per platform here; the publish job merges them into SHA256SUMS and
+      # SHA512SUMS.
+      - name: Checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          if command -v sha256sum >/dev/null; then
+            sha256sum secure-ai-theory-* > "../SHA256SUMS-$LABEL"
+            sha512sum secure-ai-theory-* > "../SHA512SUMS-$LABEL"
+          else
+            shasum -a 256 secure-ai-theory-* > "../SHA256SUMS-$LABEL"
+            shasum -a 512 secure-ai-theory-* > "../SHA512SUMS-$LABEL"
+          fi
+          mv "../SHA256SUMS-$LABEL" "../SHA512SUMS-$LABEL" .
+          cat "SHA256SUMS-$LABEL"
+
+      - name: The packaged CLI runs and its version agrees
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir unpacked
+          case "$RUNNER_OS" in
+            Windows) 7z x dist/*.zip -ounpacked >/dev/null; bin=$(ls unpacked/*/sait.exe) ;;
+            macOS) ditto -x -k dist/*.zip unpacked; bin=$(ls unpacked/*/sait)
+                   codesign --verify --deep --strict unpacked/*/"Secure AI Theory.app" ;;
+            *) tar -xzf dist/*.tar.gz -C unpacked; bin=$(ls unpacked/*/sait) ;;
+          esac
+          crate=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          gui=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' gui/Cargo.toml)
+          [ "$crate" = "$gui" ] || { echo "Cargo.toml says $crate, gui/Cargo.toml says $gui"; exit 1; }
+          reported=$("$bin" --version | tr -d '\r')
+          case "$reported" in "sait $crate "*) ;; *) echo "binary reports '$reported'; Cargo.toml says $crate"; exit 1 ;; esac
+          "$bin" self-test
+          if [ "$VERSION" != dev ]; then
+            [ "$VERSION" = "v$crate" ] || { echo "tag $VERSION, crate version $crate"; exit 1; }
+            grep -q "^## \[$crate\] - " CHANGELOG.md || { echo "CHANGELOG.md has no heading for $crate"; exit 1; }
+          fi
+
+      - name: Release notes
+        if: matrix.label == 'linux-x86_64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          crate=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          awk -v heading="## [$crate] - " '
+            index($0, heading) == 1 { on = 1; next }
+            /^## \[/ { on = 0 }
+            on { lines[++n] = $0 }
+            END { while (n && lines[n] ~ /^[[:space:]]*$/) n--; for (i = 1; i <= n; i++) print lines[i] }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            [ "$VERSION" = dev ] || { echo "CHANGELOG.md has no entry for $crate"; exit 1; }
+            echo "(no CHANGELOG entry for $crate yet)" > release-notes.md
+          fi
+          cat release-notes.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.label == 'linux-x86_64'
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.label }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The archives, run where they were not built: the Intel half of the
+  # universal binary, a newer glibc, an older Windows.
+  smoke:
+    name: Smoke (${{ matrix.os }})
+    needs: package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            label: macos-universal
+          - os: ubuntu-26.04
+            label: linux-x86_64
+          - os: windows-2022
+            label: windows-x86_64
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-${{ matrix.label }}
+          path: dist
+      - name: The packaged CLI runs here too
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -m
+          mkdir unpacked
+          case "$RUNNER_OS" in
+            Windows) 7z x dist/*.zip -ounpacked >/dev/null; bin=$(ls unpacked/*/sait.exe) ;;
+            macOS) ditto -x -k dist/*.zip unpacked; bin=$(ls unpacked/*/sait) ;;
+            *) tar -xzf dist/*.tar.gz -C unpacked; bin=$(ls unpacked/*/sait) ;;
+          esac
+          "$bin" --version
+          "$bin" self-test
+          cat unpacked/*/BUILD-INFO.txt
+
+  # Runs no code from the repository or its dependencies: it downloads what
+  # the package jobs built, attests it and publishes. Write permissions live
+  # only here. The release is a draft until every file is attached.
+  publish:
+    name: Publish release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, fips, msrv, supply-chain, docs, configs-linux, configs-macos, package, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Tag is signed and on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME")
+          [ "$(jq -r .object.type <<<"$ref")" = tag ] \
+            || { echo "::error::$GITHUB_REF_NAME is a lightweight tag; a release needs a signed annotated one"; exit 1; }
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$(jq -r .object.sha <<<"$ref")")
+          [ "$(jq -r .verification.verified <<<"$tag")" = true ] \
+            || { echo "::error::the tag's signature is not verified ($(jq -r .verification.reason <<<"$tag"))"; exit 1; }
+          [ "$(jq -r .object.sha <<<"$tag")" = "$GITHUB_SHA" ] \
+            || { echo "::error::the tag does not point at the commit this run built"; exit 1; }
+          state=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          case "$state" in
+            identical|behind) echo "$GITHUB_REF_NAME: signed, verified, on main" ;;
+            *) echo "::error::$GITHUB_SHA is not on main (compare status: $state)"; exit 1 ;;
+          esac
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: notes
+
+      - name: Merge checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          cat SHA256SUMS-* | sort -k2 > SHA256SUMS
+          cat SHA512SUMS-* | sort -k2 > SHA512SUMS
+          rm SHA256SUMS-* SHA512SUMS-*
+          sha256sum -c SHA256SUMS
+          sha512sum -c SHA512SUMS
+          # 3 archives, 6 SBOMs, 2 checksum files.
+          ls -l && test "$(find . -type f | wc -l)" -eq 11
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/secure-ai-theory-*
+
+      - name: Attach the attestation bundle
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          jq -se 'length == 1 and (.[0].mediaType | startswith("application/vnd.dev.sigstore.bundle"))' "$BUNDLE" >/dev/null \
+            || { echo "::error::expected exactly one Sigstore bundle in $BUNDLE"; exit 1; }
+          jq -c . "$BUNDLE" > "dist/secure-ai-theory-${GITHUB_REF_NAME}-provenance.sigstore.json"
+          ls -l dist && test "$(find dist -type f | wc -l)" -eq 12
+
+      - name: Create draft release, attach files, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          {
+            cat notes/release-notes.md
+            echo
+            echo "---"
+            echo "**Verify before you run:** check your archive against \`SHA512SUMS\`, then run \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY} --signer-workflow ${GITHUB_REPOSITORY}/.github/workflows/ci.yml\` (or add \`--bundle secure-ai-theory-${GITHUB_REF_NAME}-provenance.sigstore.json\` to verify offline). Step-by-step instructions for macOS, Windows and Linux are in [docs/verify-downloads.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/docs/verify-downloads.md). The \`*.cdx.json\` files are CycloneDX SBOMs, covered by the same attestation."
+          } > "$RUNNER_TEMP/notes.md"
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null); then
+            [ "$draft" = true ] || { echo "::error::release $GITHUB_REF_NAME is already published"; exit 1; }
+            gh release upload "$GITHUB_REF_NAME" --clobber dist/*
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" \
+              --notes-file "$RUNNER_TEMP/notes.md" dist/*
+          fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false

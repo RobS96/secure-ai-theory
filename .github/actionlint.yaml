@@ -1,0 +1,5 @@
+# GitHub-hosted runner images newer than the label list in some actionlint
+# releases. ubuntu-26.04 is a GitHub-hosted image, not a self-hosted runner.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

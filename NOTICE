@@ -1,0 +1,23 @@
+Secure AI Theory
+Copyright 2026 The Secure AI Theory contributors
+
+Licensed under the Apache License, Version 2.0 or the MIT license, at your option.
+
+This product includes third-party components:
+
+- AWS-LC (via the aws-lc-rs crate), Copyright Amazon.com, Inc. or its affiliates,
+  licensed under Apache-2.0 and ISC, with portions from OpenSSL and BoringSSL.
+  Release binaries link it statically for ML-KEM, ML-DSA, AES-GCM and SHA-2.
+- rustls, licensed under Apache-2.0, ISC or MIT.
+- egui and eframe, Copyright Emil Ernerfeldt, licensed under MIT or Apache-2.0.
+- Atkinson Hyperlegible, Copyright 2020 Braille Institute of America, Inc.,
+  licensed under the SIL Open Font License 1.1 (gui/assets/fonts).
+- OpenDyslexic, Copyright (c) 2019-07-29 Abbie Gonzalez and Copyright (c) 12/2012 - 2019,
+  with Reserved Font Name
+  "OpenDyslexic", licensed under the SIL Open Font License 1.1 (gui/assets/fonts).
+
+The CycloneDX bill of materials attached to each release lists every crate in the
+binaries with its version and licence.
+
+Framework, product and organization names are used only to identify the documents
+and settings they refer to. Their owners do not endorse this project.

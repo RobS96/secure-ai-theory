@@ -30,7 +30,7 @@ Each rule is an expression with an action. The verified-bot category values incl
 | Unsafe topics | `(cf.llm.prompt.unsafe_topic_detected)` | Block or Log | Enterprise add-on |
 | Oversized prompts | `(cf.llm.prompt.token_count gt 8000)` | Block | Enterprise add-on |
 
-AI Security for Apps (formerly Firewall for AI) scans only endpoints labelled `cf-llm`
+AI Security for Apps (formerly Firewall for AI) scans only endpoints labeled `cf-llm`
 and JSON request bodies. In `cf.llm.prompt.injection_score` (1 to 99), **lower means
 more likely an attack**. Start every detection in Log mode, read what it would have
 blocked, then switch it to Block. Classifiers miss things: keep the design controls

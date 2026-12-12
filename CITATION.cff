@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this catalogue or model, please cite it as below."
+title: "Secure AI Theory: a three-layer control catalogue and checker for securing AI systems"
+type: software
+authors:
+  - name: "The Secure AI Theory contributors"
+repository-code: "https://github.com/RobS96/secure-ai-theory"
+license:
+  - MIT
+  - Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-12"
+keywords:
+  - AI security
+  - post-quantum cryptography
+  - OSCAL
+  - NIST SP 800-53
+  - OWASP
+  - MITRE ATLAS
+  - accessibility

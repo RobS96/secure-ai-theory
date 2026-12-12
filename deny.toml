@@ -1,8 +1,6 @@
 # cargo-deny: advisories, bans, licences, sources, for the whole workspace
-# (the CLI/library and gui/). mac-nightly runs `cargo deny --locked check`
-# here, next to cargo audit. Starts from the estate default in
-# ~/.cargo/deny.toml, which applies when a project has no deny.toml of its
-# own, and adds what this workspace needs.
+# (the CLI/library and gui/). CI runs `cargo deny --workspace --locked check`
+# (ci.yml) and the advisories section twice a week (advisories.yml).
 
 [advisories]
 db-path = "~/.cargo/advisory-db"
@@ -21,7 +19,7 @@ allow = [
 # Both workspace crates are publish = false; their own licence field is still
 # MIT OR Apache-2.0. Every dependency is checked as normal.
 private = { ignore = true }
-# A plain `cargo deny check` (as mac-nightly runs it) covers the CLI crate's
+# A plain `cargo deny check` (without --workspace) covers the CLI crate's
 # tree only; `--workspace` adds gui/. So some allowances above match nothing
 # in one mode or the other; don't print that every night.
 unused-allowed-license = "allow"

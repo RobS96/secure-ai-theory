@@ -28,7 +28,7 @@ Field names and enum values were checked against the API reference on 2026-12-11
 
 ## Before deploying
 
-- `commonCriteriaMode` and `mtePolicy` change device behaviour. Test them on
+- `commonCriteriaMode` and `mtePolicy` change device behavior. Test them on
   your hardware first; `mtePolicy` needs a device that supports MTE.
 - To allow an organization-approved AI assistant, add it to `applications` with an
   install type and managed configuration. Leave consumer assistants out of the

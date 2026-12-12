@@ -1,0 +1,19 @@
+[files]
+extend-exclude = [
+  "Cargo.lock",
+  "gui/assets/fonts/*",
+  "LICENSES/*",
+  "LICENSE-*",
+  "controls/*.json",
+]
+
+[default]
+# Base64, hashes and key identifiers are not words.
+extend-ignore-re = [
+  "[0-9a-f]{40,}",
+  "[A-Za-z0-9+/]{40,}={0,2}",
+]
+
+# British and Oxford spellings are deliberate in docs/overlay and docs/underlay,
+# so CI runs typos only on the American-English parts; tools/locale_lint.py
+# enforces each layer's variant.
