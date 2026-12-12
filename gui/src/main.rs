@@ -58,7 +58,10 @@ fn main() -> eframe::Result<()> {
 /// Work running on a background thread, so the window never freezes.
 enum Job<T> {
     Idle,
-    Running { rx: Receiver<T>, started: Instant },
+    Running {
+        rx: Receiver<T>,
+        started: Instant,
+    },
     Done(T),
     /// The worker ended without sending a result (it panicked).
     Lost,
@@ -249,7 +252,8 @@ impl App {
                     let width = self.line_width(ui);
                     ui.set_max_width(width);
                     if let Some(n) = &self.notice {
-                        let t = look::body(ui, &self.settings, n.clone()).family(look::bold_family());
+                        let t =
+                            look::body(ui, &self.settings, n.clone()).family(look::bold_family());
                         ui.label(t);
                         ui.add_space(look::paragraph_gap(ui, &self.settings));
                     }
@@ -300,7 +304,13 @@ impl App {
     }
 
     fn take_dropped_file(&mut self, ctx: &egui::Context) {
-        let dropped = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()));
+        let dropped = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .first()
+                .map(|f| f.path().to_path_buf())
+                .filter(|p| !p.as_os_str().is_empty())
+        });
         if let Some(path) = dropped {
             self.tab = Tab::Verify;
             self.verify.path = path.display().to_string();
@@ -333,7 +343,7 @@ impl App {
         let (_, _, accent) = look::palette(self.settings.background);
         let painter = ctx.layer_painter(egui::LayerId::new(
             egui::Order::Foreground,
-            egui::Id::new("reading-ruler"),
+            egui::Id::unique("reading-ruler"),
         ));
         painter.rect_filled(band, 0.0, accent.gamma_multiply(0.16));
     }
@@ -347,10 +357,7 @@ impl App {
             let t = look::body(ui, &self.settings, tab.label());
             let selected = self.tab == tab;
             if ui
-                .add_sized(
-                    [ui.available_width(), 0.0],
-                    Button::selectable(selected, t),
-                )
+                .add_sized([ui.available_width(), 0.0], Button::selectable(selected, t))
                 .clicked()
             {
                 self.tab = tab;
@@ -497,7 +504,11 @@ impl App {
             self.settings = Settings::preset(p);
         }
         if self.settings.preset == Preset::Custom {
-            let t = look::body(ui, &self.settings, "Your own settings (changed from a preset).");
+            let t = look::body(
+                ui,
+                &self.settings,
+                "Your own settings (changed from a preset).",
+            );
             ui.label(t);
         }
 
@@ -754,7 +765,11 @@ impl App {
             return;
         }
         if self.text.len() > TEXT_LIMIT {
-            para(ui, s, "This text is larger than 16 MiB. Use sait scan-text in a terminal instead.");
+            para(
+                ui,
+                s,
+                "This text is larger than 16 MiB. Use sait scan-text in a terminal instead.",
+            );
             return;
         }
         let scan = textscan::scan(&self.text);
@@ -946,10 +961,9 @@ impl App {
                 },
             ),
             Some(ConfigAction::SaveAll) => Some(match export::export_configs() {
-                Ok((dir, n)) => format!(
-                    "Saved {n} files and a SHA256SUMS list to {}",
-                    dir.display()
-                ),
+                Ok((dir, n)) => {
+                    format!("Saved {n} files and a SHA256SUMS list to {}", dir.display())
+                }
                 Err(e) => format!("Could not save: {e}"),
             }),
         };
@@ -999,14 +1013,11 @@ impl App {
         para(
             ui,
             s,
-            &format!(
-                "Showing {} of {}.",
-                shown.len(),
-                catalogue::CONTROLS.len()
-            ),
+            &format!("Showing {} of {}.", shown.len(), catalogue::CONTROLS.len()),
         );
         for c in shown {
-            let title = look::body(ui, s, format!("{}  {}", c.id, c.title)).family(look::bold_family());
+            let title =
+                look::body(ui, s, format!("{}  {}", c.id, c.title)).family(look::bold_family());
             egui::CollapsingHeader::new(title)
                 .id_salt(c.id)
                 .show(ui, |ui| {
@@ -1057,7 +1068,10 @@ impl App {
                 self.doc -= 1;
             }
             let t = look::body(ui, &self.settings, "Next ▶");
-            if ui.add_enabled(self.doc < glossary, Button::new(t)).clicked() {
+            if ui
+                .add_enabled(self.doc < glossary, Button::new(t))
+                .clicked()
+            {
                 self.doc += 1;
             }
         });
@@ -1125,10 +1139,18 @@ impl App {
             Job::Lost => para(ui, s, "The checksum calculation stopped unexpectedly."),
             Job::Done(Err(e)) => {
                 status_chip(ui, s, Status::Skip);
-                para(ui, s, &format!("Could not read {}: {e}", self.verify.hashed));
+                para(
+                    ui,
+                    s,
+                    &format!("Could not read {}: {e}", self.verify.hashed),
+                );
             }
             Job::Done(Ok(sums)) => {
-                para(ui, s, &format!("{} ({} bytes)", self.verify.hashed, sums.bytes));
+                para(
+                    ui,
+                    s,
+                    &format!("{} ({} bytes)", self.verify.hashed, sums.bytes),
+                );
                 for (name, hex) in [("SHA-256", &sums.sha256), ("SHA-512", &sums.sha512)] {
                     let t = look::body(ui, s, name).family(look::bold_family());
                     ui.label(t);
@@ -1145,7 +1167,11 @@ impl App {
                     match verify::compare(sums, &self.verify.expected) {
                         verify::Match::Sha256 | verify::Match::Sha512 => {
                             status_chip(ui, s, Status::Pass);
-                            para(ui, s, "The checksum matches. The file is the one that was published.");
+                            para(
+                                ui,
+                                s,
+                                "The checksum matches. The file is the one that was published.",
+                            );
                         }
                         verify::Match::Different => {
                             status_chip(ui, s, Status::Fail);
@@ -1188,7 +1214,15 @@ struct Report<'a> {
 fn control_text(c: &catalogue::Control) -> String {
     let mut out = format!("{} {} {}", c.id, c.title, c.statement);
     for refs in [
-        c.sp800_53, c.csf, c.ai_rmf, c.owasp_llm, c.owasp_asi, c.atlas, c.etsi, c.other, c.checks,
+        c.sp800_53,
+        c.csf,
+        c.ai_rmf,
+        c.owasp_llm,
+        c.owasp_asi,
+        c.atlas,
+        c.etsi,
+        c.other,
+        c.checks,
     ] {
         for r in refs {
             out.push(' ');
@@ -1275,11 +1309,7 @@ fn working(ui: &mut Ui, s: &Settings, started: Instant) {
         if !s.reduce_motion {
             ui.spinner();
         }
-        let t = look::body(
-            ui,
-            s,
-            format!("Working… {} s", started.elapsed().as_secs()),
-        );
+        let t = look::body(ui, s, format!("Working… {} s", started.elapsed().as_secs()));
         ui.label(t);
     });
 }
@@ -1335,7 +1365,7 @@ fn findings_view(
     }
     if s.focus_mode {
         let mut order: Vec<&Finding> = findings.iter().collect();
-        order.sort_by(|a, b| b.outcome.status.cmp(&a.outcome.status));
+        order.sort_by_key(|f| std::cmp::Reverse(f.outcome.status));
         *focus = (*focus).min(order.len() - 1);
         ui.horizontal_wrapped(|ui| {
             let t = look::body(ui, s, "◀ Previous");

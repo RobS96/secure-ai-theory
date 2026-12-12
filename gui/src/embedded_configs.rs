@@ -16,7 +16,16 @@ pub struct ConfigFile {
 }
 
 /// Platform groups, in display order.
-pub const PLATFORMS: &[&str] = &["Overview", "macOS", "iOS and iPadOS", "Windows", "Linux", "Android", "Web edge", "AI agents"];
+pub const PLATFORMS: &[&str] = &[
+    "Overview",
+    "macOS",
+    "iOS and iPadOS",
+    "Windows",
+    "Linux",
+    "Android",
+    "Web edge",
+    "AI agents",
+];
 
 macro_rules! config {
     ($platform:expr, $path:literal) => {
@@ -36,7 +45,10 @@ pub static CONFIGS: &[ConfigFile] = &[
     config!("macOS", "macos/ddm/intelligence.settings.high.json"),
     config!("macOS", "macos/secure-ai-macos.mobileconfig"),
     config!("iOS and iPadOS", "ios/README.md"),
-    config!("iOS and iPadOS", "ios/ddm/external-intelligence.settings.json"),
+    config!(
+        "iOS and iPadOS",
+        "ios/ddm/external-intelligence.settings.json"
+    ),
     config!("iOS and iPadOS", "ios/ddm/intelligence.settings.high.json"),
     config!("iOS and iPadOS", "ios/ddm/siri.settings.json"),
     config!("iOS and iPadOS", "ios/secure-ai-ios.mobileconfig"),
@@ -91,7 +103,10 @@ pub static DOCS: &[Doc] = &[
     doc!("Core layer", "docs/core/README.md"),
     doc!("Overlay layer", "docs/overlay/README.md"),
     doc!("Bot protection", "docs/overlay/bot-protection.md"),
-    doc!("LLM and agent security", "docs/overlay/llm-agent-security.md"),
+    doc!(
+        "LLM and agent security",
+        "docs/overlay/llm-agent-security.md"
+    ),
     doc!("Underlay layer", "docs/underlay/README.md"),
     doc!("Post-quantum cryptography", "docs/underlay/post-quantum.md"),
     doc!("The mathematics", "docs/underlay/mathematics.md"),
@@ -113,10 +128,20 @@ mod tests {
     fn walk(dir: &Path, root: &Path, out: &mut Vec<String>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let p = entry.unwrap().path();
+            if p.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+            {
+                continue;
+            }
             if p.is_dir() {
                 walk(&p, root, out);
             } else {
-                out.push(p.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
+                out.push(
+                    p.strip_prefix(root)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/"),
+                );
             }
         }
     }
@@ -139,7 +164,11 @@ mod tests {
     #[test]
     fn docs_are_present() {
         for d in DOCS {
-            assert!(d.text.starts_with("<!--") || d.text.starts_with('#'), "{}", d.path);
+            assert!(
+                d.text.starts_with("<!--") || d.text.starts_with('#'),
+                "{}",
+                d.path
+            );
         }
     }
 }

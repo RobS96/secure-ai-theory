@@ -361,7 +361,7 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
     })
 }
 
-/// GET with up to [`MAX_REDIRECTS`] HTTPS redirects. Returns the final
+/// GET with up to `MAX_REDIRECTS` HTTPS redirects. Returns the final
 /// response and the redirect chain.
 ///
 /// # Errors

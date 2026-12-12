@@ -43,7 +43,10 @@ pub fn install_fonts(ctx: &egui::Context, choice: FontChoice) {
     add("opendyslexic-bold", OPENDYSLEXIC_BOLD);
     let (regular, bold): (Vec<String>, Vec<String>) = match choice {
         FontChoice::Atkinson => (vec!["atkinson".into()], vec!["atkinson-bold".into()]),
-        FontChoice::OpenDyslexic => (vec!["opendyslexic".into()], vec!["opendyslexic-bold".into()]),
+        FontChoice::OpenDyslexic => (
+            vec!["opendyslexic".into()],
+            vec!["opendyslexic-bold".into()],
+        ),
         FontChoice::BuiltIn => (Vec::new(), Vec::new()),
     };
     let mut prop = regular;
@@ -58,14 +61,46 @@ pub fn install_fonts(ctx: &egui::Context, choice: FontChoice) {
 /// (page, text, accent) colours for a background.
 pub fn palette(bg: Background) -> (Color32, Color32, Color32) {
     match bg {
-        Background::Light => (Color32::from_rgb(0xFF, 0xFF, 0xFF), Color32::from_rgb(0x1B, 0x1B, 0x1B), Color32::from_rgb(0x00, 0x5A, 0x9C)),
-        Background::Cream => (Color32::from_rgb(0xFA, 0xF4, 0xE3), Color32::from_rgb(0x22, 0x22, 0x22), Color32::from_rgb(0x00, 0x55, 0x8F)),
-        Background::SoftBlue => (Color32::from_rgb(0xE5, 0xEF, 0xF8), Color32::from_rgb(0x1F, 0x24, 0x2B), Color32::from_rgb(0x00, 0x4F, 0x86)),
-        Background::SoftPeach => (Color32::from_rgb(0xFC, 0xEB, 0xDC), Color32::from_rgb(0x25, 0x20, 0x1C), Color32::from_rgb(0x00, 0x52, 0x88)),
-        Background::SoftGreen => (Color32::from_rgb(0xE6, 0xF3, 0xE4), Color32::from_rgb(0x1E, 0x25, 0x1E), Color32::from_rgb(0x00, 0x52, 0x88)),
-        Background::SoftGrey => (Color32::from_rgb(0xEC, 0xEC, 0xEA), Color32::from_rgb(0x1E, 0x1E, 0x1E), Color32::from_rgb(0x00, 0x55, 0x8F)),
-        Background::Dark => (Color32::from_rgb(0x1E, 0x1F, 0x22), Color32::from_rgb(0xE6, 0xE6, 0xE6), Color32::from_rgb(0x8C, 0xC4, 0xFF)),
-        Background::HighContrast => (Color32::BLACK, Color32::WHITE, Color32::from_rgb(0xFF, 0xE0, 0x00)),
+        Background::Light => (
+            Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            Color32::from_rgb(0x1B, 0x1B, 0x1B),
+            Color32::from_rgb(0x00, 0x5A, 0x9C),
+        ),
+        Background::Cream => (
+            Color32::from_rgb(0xFA, 0xF4, 0xE3),
+            Color32::from_rgb(0x22, 0x22, 0x22),
+            Color32::from_rgb(0x00, 0x55, 0x8F),
+        ),
+        Background::SoftBlue => (
+            Color32::from_rgb(0xE5, 0xEF, 0xF8),
+            Color32::from_rgb(0x1F, 0x24, 0x2B),
+            Color32::from_rgb(0x00, 0x4F, 0x86),
+        ),
+        Background::SoftPeach => (
+            Color32::from_rgb(0xFC, 0xEB, 0xDC),
+            Color32::from_rgb(0x25, 0x20, 0x1C),
+            Color32::from_rgb(0x00, 0x52, 0x88),
+        ),
+        Background::SoftGreen => (
+            Color32::from_rgb(0xE6, 0xF3, 0xE4),
+            Color32::from_rgb(0x1E, 0x25, 0x1E),
+            Color32::from_rgb(0x00, 0x52, 0x88),
+        ),
+        Background::SoftGrey => (
+            Color32::from_rgb(0xEC, 0xEC, 0xEA),
+            Color32::from_rgb(0x1E, 0x1E, 0x1E),
+            Color32::from_rgb(0x00, 0x55, 0x8F),
+        ),
+        Background::Dark => (
+            Color32::from_rgb(0x1E, 0x1F, 0x22),
+            Color32::from_rgb(0xE6, 0xE6, 0xE6),
+            Color32::from_rgb(0x8C, 0xC4, 0xFF),
+        ),
+        Background::HighContrast => (
+            Color32::BLACK,
+            Color32::WHITE,
+            Color32::from_rgb(0xFF, 0xE0, 0x00),
+        ),
     }
 }
 
@@ -76,7 +111,11 @@ fn is_dark(bg: Background) -> bool {
 /// Visuals for a background.
 pub fn visuals(bg: Background) -> Visuals {
     let (page, text, accent) = palette(bg);
-    let mut v = if is_dark(bg) { Visuals::dark() } else { Visuals::light() };
+    let mut v = if is_dark(bg) {
+        Visuals::dark()
+    } else {
+        Visuals::light()
+    };
     v.override_text_color = Some(text);
     v.panel_fill = page;
     v.window_fill = page;
@@ -170,11 +209,41 @@ pub fn paragraph_gap(ui: &Ui, s: &Settings) -> f32 {
 pub fn status_color(status: Status, bg: Background) -> Color32 {
     let dark = is_dark(bg);
     match status {
-        Status::Pass => if dark { Color32::from_rgb(0x4F, 0xD1, 0xA5) } else { Color32::from_rgb(0x00, 0x7A, 0x57) },
-        Status::Info => if dark { Color32::from_rgb(0x7F, 0xBF, 0xF0) } else { Color32::from_rgb(0x00, 0x5F, 0x99) },
-        Status::Skip => if dark { Color32::from_rgb(0xC8, 0xC8, 0xC8) } else { Color32::from_rgb(0x55, 0x55, 0x55) },
-        Status::Warn => if dark { Color32::from_rgb(0xF5, 0xC0, 0x4A) } else { Color32::from_rgb(0x9A, 0x5B, 0x00) },
-        Status::Fail => if dark { Color32::from_rgb(0xFF, 0x8C, 0x5A) } else { Color32::from_rgb(0xB0, 0x3A, 0x00) },
+        Status::Pass => {
+            if dark {
+                Color32::from_rgb(0x4F, 0xD1, 0xA5)
+            } else {
+                Color32::from_rgb(0x00, 0x7A, 0x57)
+            }
+        }
+        Status::Info => {
+            if dark {
+                Color32::from_rgb(0x7F, 0xBF, 0xF0)
+            } else {
+                Color32::from_rgb(0x00, 0x5F, 0x99)
+            }
+        }
+        Status::Skip => {
+            if dark {
+                Color32::from_rgb(0xC8, 0xC8, 0xC8)
+            } else {
+                Color32::from_rgb(0x55, 0x55, 0x55)
+            }
+        }
+        Status::Warn => {
+            if dark {
+                Color32::from_rgb(0xF5, 0xC0, 0x4A)
+            } else {
+                Color32::from_rgb(0x9A, 0x5B, 0x00)
+            }
+        }
+        Status::Fail => {
+            if dark {
+                Color32::from_rgb(0xFF, 0x8C, 0x5A)
+            } else {
+                Color32::from_rgb(0xB0, 0x3A, 0x00)
+            }
+        }
     }
 }
 
@@ -208,5 +277,9 @@ pub fn icon() -> egui::IconData {
             }
         }
     }
-    egui::IconData { rgba, width: size, height: size }
+    egui::IconData {
+        rgba,
+        width: size,
+        height: size,
+    }
 }

@@ -32,7 +32,11 @@ pub enum FontChoice {
 }
 
 impl FontChoice {
-    pub const ALL: [FontChoice; 3] = [FontChoice::Atkinson, FontChoice::OpenDyslexic, FontChoice::BuiltIn];
+    pub const ALL: [FontChoice; 3] = [
+        FontChoice::Atkinson,
+        FontChoice::OpenDyslexic,
+        FontChoice::BuiltIn,
+    ];
 
     pub fn key(self) -> &'static str {
         match self {
@@ -236,7 +240,10 @@ impl Settings {
             reading_ruler: false,
         };
         match p {
-            Preset::Standard | Preset::Custom => Settings { preset: p, ..standard },
+            Preset::Standard | Preset::Custom => Settings {
+                preset: p,
+                ..standard
+            },
             Preset::Dyslexia => Settings {
                 preset: p,
                 text_scale: 1.2,
@@ -375,7 +382,11 @@ impl Settings {
 /// folder. `None` when no home folder is known (the app then keeps settings
 /// for the session only).
 pub fn settings_path() -> Option<PathBuf> {
-    let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let env = |k: &str| {
+        std::env::var_os(k)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
     let dir = if cfg!(target_os = "macos") {
         env("HOME").map(|h| h.join("Library/Application Support/Secure AI Theory"))
     } else if cfg!(windows) {
@@ -423,8 +434,15 @@ mod tests {
         assert!(s.line_height >= 1.5);
         assert!(s.letter_spacing >= 0.12);
         assert!(s.paragraph_spacing >= 2.0);
-        assert!(s.line_chars <= 80, "WCAG 1.4.8: lines of at most 80 characters");
-        assert_ne!(s.background, Background::Light, "BDA: avoid a pure white background");
+        assert!(
+            s.line_chars <= 80,
+            "WCAG 1.4.8: lines of at most 80 characters"
+        );
+        assert_ne!(
+            s.background,
+            Background::Light,
+            "BDA: avoid a pure white background"
+        );
     }
 
     #[test]

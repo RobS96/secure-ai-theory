@@ -99,21 +99,66 @@ pub fn explain(check_id: &str) -> Option<(&'static str, &'static str)> {
 
 /// Short definitions of the terms the interface uses.
 pub const GLOSSARY: &[(&str, &str)] = &[
-    ("AI agent", "An AI program that can take actions, such as running commands or sending messages, not just answer questions."),
-    ("API key", "A secret string that lets a program use an online service. Treat it like a password."),
-    ("Bot", "A program that visits websites automatically. Some are helpful (search engines), some are not."),
-    ("CNSA 2.0", "The U.S. National Security Agency's list of the algorithms to use for the most sensitive systems, including quantum-safe ones."),
-    ("Control", "One security requirement, such as \"encrypt the disk\". The catalogue has 38."),
-    ("Core", "The middle layer of the model: everyday security for any system that uses AI."),
-    ("FIPS 140-3", "A U.S. and Canadian government test of encryption software."),
-    ("Hybrid key exchange", "Combining a classical and a quantum-safe method, so the connection stays safe if either one is broken."),
-    ("MCP", "Model Context Protocol: a standard way to connect AI agents to tools and data."),
-    ("ML-KEM", "A quantum-safe way for two computers to agree on a secret key (FIPS 203)."),
-    ("Overlay", "The outer layer: protection against harmful bots and against tricks aimed at AI models."),
-    ("Prompt injection", "Hidden or disguised instructions in text an AI reads, meant to make it disobey its user."),
-    ("robots.txt", "A file on a website that tells automated visitors what they may do."),
-    ("TLS", "The encryption that protects web traffic (the padlock in the browser)."),
-    ("Underlay", "The bottom layer: the encryption and mathematics everything else relies on."),
+    (
+        "AI agent",
+        "An AI program that can take actions, such as running commands or sending messages, not just answer questions.",
+    ),
+    (
+        "API key",
+        "A secret string that lets a program use an online service. Treat it like a password.",
+    ),
+    (
+        "Bot",
+        "A program that visits websites automatically. Some are helpful (search engines), some are not.",
+    ),
+    (
+        "CNSA 2.0",
+        "The U.S. National Security Agency's list of the algorithms to use for the most sensitive systems, including quantum-safe ones.",
+    ),
+    (
+        "Control",
+        "One security requirement, such as \"encrypt the disk\". The catalogue has 38.",
+    ),
+    (
+        "Core",
+        "The middle layer of the model: everyday security for any system that uses AI.",
+    ),
+    (
+        "FIPS 140-3",
+        "A U.S. and Canadian government test of encryption software.",
+    ),
+    (
+        "Hybrid key exchange",
+        "Combining a classical and a quantum-safe method, so the connection stays safe if either one is broken.",
+    ),
+    (
+        "MCP",
+        "Model Context Protocol: a standard way to connect AI agents to tools and data.",
+    ),
+    (
+        "ML-KEM",
+        "A quantum-safe way for two computers to agree on a secret key (FIPS 203).",
+    ),
+    (
+        "Overlay",
+        "The outer layer: protection against harmful bots and against tricks aimed at AI models.",
+    ),
+    (
+        "Prompt injection",
+        "Hidden or disguised instructions in text an AI reads, meant to make it disobey its user.",
+    ),
+    (
+        "robots.txt",
+        "A file on a website that tells automated visitors what they may do.",
+    ),
+    (
+        "TLS",
+        "The encryption that protects web traffic (the padlock in the browser).",
+    ),
+    (
+        "Underlay",
+        "The bottom layer: the encryption and mathematics everything else relies on.",
+    ),
 ];
 
 #[cfg(test)]
@@ -133,9 +178,11 @@ mod tests {
     #[test]
     fn plain_sentences_stay_short() {
         // Plain-language guidance: aim for sentences of about 20 words or fewer.
-        for c in secure_ai_theory::checks::CHECKS.iter().map(|c| c.id).chain(
-            secure_ai_theory::site::SITE_CHECKS.iter().map(|c| c.id),
-        ) {
+        for c in secure_ai_theory::checks::CHECKS
+            .iter()
+            .map(|c| c.id)
+            .chain(secure_ai_theory::site::SITE_CHECKS.iter().map(|c| c.id))
+        {
             let (q, why) = explain(c).unwrap_or_default();
             for sentence in why.split(". ").chain([q]) {
                 let words = sentence.split_whitespace().count();
