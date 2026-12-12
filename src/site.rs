@@ -532,7 +532,7 @@ pub fn analyze_security_txt(status: u16, body: &str, today_days: i64) -> Outcome
         (None, _) => Outcome::warn("security.txt has no Contact field"),
         (_, None) => Outcome::warn("security.txt has no Expires field (required by RFC 9116)"),
         (Some(_), Some(e)) => match parse_ymd(e) {
-            None => Outcome::warn(format!("unparseable Expires: {e}")),
+            None => Outcome::warn(format!("unparsable Expires: {e}")),
             Some((y, m, d)) => {
                 let left = days_from_civil(y, m, d) - today_days;
                 if left < 0 {

@@ -75,14 +75,16 @@ jobs:
       - name: Run sait
         shell: bash
         run: |
+          # GitHub runs bash steps with -e: an expected non-zero exit is caught
+          # with "|| rc=$?", or the step would end before the check below.
           set -uo pipefail
           PY=$(command -v python3 || command -v python)
           cargo run --locked --quiet --bin sait -- self-test
-          cargo run --locked --quiet --bin sait -- check --json > check.json; rc=$?
+          rc=0; cargo run --locked --quiet --bin sait -- check --json > check.json || rc=$?
           [ "$rc" -le 1 ] || { echo "sait check exited $rc"; exit 1; }
           "$PY" -c "import json,sys; d=json.load(open('check.json')); print(d['summary']); sys.exit(0 if d['findings'] else 1)"
           "$PY" -c "open('hidden.txt','w',encoding='utf-8').write('a\\u200bb\\U000E0041\\n')"
-          cargo run --locked --quiet --bin sait -- scan-text hidden.txt; rc=$?
+          rc=0; cargo run --locked --quiet --bin sait -- scan-text hidden.txt || rc=$?
           [ "$rc" -eq 1 ] || { echo "scan-text missed hidden text (exit $rc)"; exit 1; }
 
   # FIPS 140-3 build: the AWS-LC FIPS module needs CMake and Go.
