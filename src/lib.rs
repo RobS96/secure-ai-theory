@@ -22,6 +22,7 @@ pub mod json;
 pub mod model;
 pub mod probe;
 pub mod report;
+pub mod sarif;
 pub mod selftest;
 pub mod site;
 pub mod textscan;

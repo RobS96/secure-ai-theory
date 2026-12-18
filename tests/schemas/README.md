@@ -13,5 +13,10 @@ The OSCAL schema is a work of the U.S. National Institute of Standards and Techn
 is not subject to copyright in the United States (17 U.S.C. 105); see the
 [OSCAL license](https://github.com/usnistgov/OSCAL/blob/main/LICENSE.md).
 
+The SARIF 2.1.0 schema (OASIS) is not copied here: the job downloads it from
+<https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json>
+and checks SHA-256 `c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e`
+(set in the workflow).
+
 To update one, download it from its source, compare the hash, replace the file and this
 table in one commit, and say why in the pull request.

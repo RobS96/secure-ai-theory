@@ -26,6 +26,7 @@ sait check                          # all layers, human-readable
 sait check --layer core             # one layer: core, overlay or underlay
 sait check --skip SAIT-UND-03       # leave a check out (repeatable)
 sait check --json > posture.json    # machine-readable, for a SIEM or a ticket
+sait check --sarif > posture.sarif  # SARIF 2.1.0, for code-scanning tools
 sait check --strict                 # exit 1 on WARN as well as FAIL (for CI gates)
 ```
 
@@ -61,6 +62,7 @@ variation-selector runs. It decodes hidden tag text so you can read it.
 sait scan-text prompt.txt
 cat page.html | sait scan-text -
 sait scan-text --strip prompt.txt > clean.txt    # write the text without them
+sait scan-text --sarif prompt.txt > hidden.sarif # SARIF, with file, line and column
 ```
 
 Input must be UTF-8 and at most 16 MiB.
@@ -81,7 +83,7 @@ sait controls --oscal             # = controls/oscal-catalog.json (OSCAL 1.1 cat
 sait controls --markdown          # = docs/compliance/crosswalk.md
 ```
 
-### Exit codes and JSON
+### Exit codes, JSON and SARIF
 
 | Code | Meaning |
 |---|---|
@@ -93,6 +95,15 @@ JSON reports carry `tool`, `version`, `report_format` (currently 1), `command`,
 `generated` (RFC 3339, UTC), `platform`, `target`, a `summary` line and `findings`. Text
 taken from the system is escaped so that control and bidirectional characters cannot
 change how a report displays.
+
+`--sarif` (on `check`, `site` and `scan-text`) writes [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/sarif-v2.1.0-errata01-os-complete.html),
+the format code-scanning tools read; CI checks it against the official schema, and the exit
+codes do not change. WARN and FAIL become results of kind `fail` (level `warning` and
+`error`), PASS `pass`, INFO `informational` and SKIP `open` ("could not tell"). Results
+from `scan-text` point at the file, line and column (`columnKind` is `unicodeCodePoints`,
+as the human report counts). A computer or a website has no file, so results from `check`
+and `site` carry no location. GitHub code scanning displays only results that have one, so
+use `scan-text` reports there (it also takes at most 25,000 results per run).
 
 ## The desktop app
 

@@ -14,15 +14,15 @@ use secure_ai_theory::checks::{self, Context};
 use secure_ai_theory::json::{Value, obj};
 use secure_ai_theory::model::{Layer, Tally};
 use secure_ai_theory::site::{self, Groups};
-use secure_ai_theory::{catalogue, report, selftest, textscan};
+use secure_ai_theory::{catalogue, report, sarif, selftest, textscan};
 
 const USAGE: &str = "\
 sait - Secure AI Theory posture checker (read-only)
 
 USAGE:
-    sait check     [--layer core|overlay|underlay] [--skip ID]... [--json] [--strict]
-    sait site      <https://host[/path]> [--cnsa] [--timeout SECS] [--json] [--strict]
-    sait scan-text [--json | --strip] <FILE | ->
+    sait check     [--layer core|overlay|underlay] [--skip ID]... [--json | --sarif] [--strict]
+    sait site      <https://host[/path]> [--cnsa] [--timeout SECS] [--json | --sarif] [--strict]
+    sait scan-text [--json | --sarif | --strip] <FILE | ->
     sait self-test [--json]
     sait controls  [--layer L] [--json | --oscal | --markdown]
     sait version
@@ -38,6 +38,10 @@ COMMANDS:
     self-test  Known-answer and round-trip tests of ML-KEM-1024, ML-DSA-87,
                AES-256-GCM, SHA-384 and SHA-512 in this binary's AWS-LC module.
     controls   Print the control catalogue and its framework crosswalk.
+
+OUTPUT:
+    --json     sait's own report format (report_format 1).
+    --sarif    SARIF 2.1.0, for code-scanning tools. Exit codes are the same.
 
 EXIT CODES:
     0  nothing failed          1  FAIL found (or WARN with --strict; hidden text found)
@@ -126,8 +130,18 @@ fn parse_layer(v: Option<String>) -> Result<Option<Layer>, UsageError> {
         .transpose()
 }
 
-fn cmd_check(mut a: Args) -> CmdResult {
+/// `--json` and `--sarif` are two answers to one question.
+fn output_format(a: &mut Args) -> Result<(bool, bool), UsageError> {
     let json = a.flag("--json");
+    let sarif = a.flag("--sarif");
+    if json && sarif {
+        return Err(usage_err("--json and --sarif cannot be combined"));
+    }
+    Ok((json, sarif))
+}
+
+fn cmd_check(mut a: Args) -> CmdResult {
+    let (json, sarif) = output_format(&mut a)?;
     let strict = a.flag("--strict");
     let layer = parse_layer(a.value("--layer")?)?;
     let skip = a.values("--skip")?;
@@ -137,6 +151,8 @@ fn cmd_check(mut a: Args) -> CmdResult {
     let findings = checks::run(&Context::current(), layer, &skip);
     if json {
         out(&report::json("check", None, &findings));
+    } else if sarif {
+        out(&sarif::findings(&findings, &[]));
     } else {
         out(&report::human("host check", &findings));
     }
@@ -144,7 +160,7 @@ fn cmd_check(mut a: Args) -> CmdResult {
 }
 
 fn cmd_site(mut a: Args) -> CmdResult {
-    let json = a.flag("--json");
+    let (json, sarif) = output_format(&mut a)?;
     let strict = a.flag("--strict");
     let groups = if a.flag("--cnsa") {
         Groups::Cnsa
@@ -167,6 +183,8 @@ fn cmd_site(mut a: Args) -> CmdResult {
         Ok(findings) => {
             if json {
                 out(&report::json("site", Some(url), &findings));
+            } else if sarif {
+                out(&sarif::findings(&findings, &[]));
             } else {
                 out(&report::human(
                     &format!("site audit of {}", report::sanitize(url)),
@@ -193,6 +211,11 @@ fn cmd_site(mut a: Args) -> CmdResult {
                     ("findings", Value::Arr(Vec::new())),
                 ])
                 .to_pretty());
+            } else if sarif {
+                out(&sarif::findings(
+                    &[],
+                    &[format!("could not reach {url}: {e}")],
+                ));
             } else {
                 out(&format!("{msg}\n"));
             }
@@ -228,10 +251,12 @@ fn read_input(src: &str) -> Result<String, UsageError> {
 }
 
 fn cmd_scan_text(mut a: Args) -> CmdResult {
-    let json = a.flag("--json");
+    let (json, sarif) = output_format(&mut a)?;
     let strip = a.flag("--strip");
-    if json && strip {
-        return Err(usage_err("--json and --strip cannot be combined"));
+    if (json || sarif) && strip {
+        return Err(usage_err(
+            "--strip cannot be combined with --json or --sarif",
+        ));
     }
     let pos = a.positional_allow_dash()?;
     let [src] = pos.as_slice() else {
@@ -246,7 +271,9 @@ fn cmd_scan_text(mut a: Args) -> CmdResult {
         eprintln!("sait: removed {} invisible character(s)", scan.hits.len());
         return Ok(ExitCode::SUCCESS);
     }
-    if json {
+    if sarif {
+        out(&sarif::text_scan(src, &scan));
+    } else if json {
         let hits = scan
             .hits
             .iter()
