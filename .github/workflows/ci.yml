@@ -145,6 +145,11 @@ jobs:
             coverage.txt
           if-no-files-found: error
           retention-days: 30
+      # A floor, not a target: just under the 71.03% of lines measured on
+      # main when the job was added (2026-12-18). Raise it as tests land;
+      # it runs after the upload so a failing run still keeps its report.
+      - name: Enforce the line-coverage floor
+        run: cargo llvm-cov report --summary-only --fail-under-lines 70
 
   # The minimum Rust versions Cargo.toml declares must build.
   msrv:
