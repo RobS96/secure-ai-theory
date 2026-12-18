@@ -12,8 +12,7 @@ Plans, not promises. Each item becomes an issue before work starts.
   ML-KEM group state.
 - **Linux:** system-wide crypto policy (Fedora/RHEL `update-crypto-policies`) and
   AppArmor/SELinux state.
-- **Reports:** SARIF output for code-scanning tools, and an OSCAL assessment-results
-  export.
+- **Reports:** an OSCAL assessment-results export.
 
 ## Later
 

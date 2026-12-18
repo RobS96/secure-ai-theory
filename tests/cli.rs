@@ -334,3 +334,71 @@ fn a_closed_pipe_is_not_an_error() {
     assert_eq!(status.code(), Some(0), "{err}");
     assert!(!err.contains("panicked"), "{err}");
 }
+
+#[test]
+fn sarif_output_for_check_and_scan_text() {
+    // check: one result per finding; a level only on kind "fail"; an
+    // "error" result exactly when the exit code says a FAIL was found.
+    let r = sait(&["check", "--sarif"], None);
+    assert!(matches!(r.code, Some(0 | 1)), "{}", r.stderr);
+    let doc = json(&r.stdout);
+    assert_eq!(doc.at(&["version"]).as_str(), "2.1.0");
+    let run = &doc.at(&["runs"]).as_arr()[0];
+    assert_eq!(run.at(&["tool", "driver", "name"]).as_str(), "sait");
+    let results = run.at(&["results"]).as_arr();
+    assert!(!results.is_empty());
+    let mut errors = 0;
+    for res in results {
+        let kind = res.at(&["kind"]).as_str();
+        assert!(
+            ["fail", "pass", "informational", "open"].contains(&kind),
+            "{kind}"
+        );
+        match res.get("level") {
+            Some(level) => {
+                assert_eq!(kind, "fail");
+                errors += usize::from(level.as_str() == "error");
+            }
+            None => assert_ne!(kind, "fail"),
+        }
+    }
+    assert_eq!(r.code, Some(i32::from(errors > 0)));
+
+    // scan-text: a located result per character, plus the hidden text.
+    let dir = scratch("sarif_output_for_check_and_scan_text");
+    let file = dir.join("notes two.txt");
+    std::fs::write(&file, "ok\nab\u{200B}c\u{E0048}\u{E0069}\n").expect("write");
+    let path = file.to_str().expect("utf-8 path");
+    let r = sait(&["scan-text", "--sarif", path], None);
+    assert_eq!(r.code, Some(1));
+    let doc = json(&r.stdout);
+    let run = &doc.at(&["runs"]).as_arr()[0];
+    assert_eq!(run.at(&["columnKind"]).as_str(), "unicodeCodePoints");
+    let results = run.at(&["results"]).as_arr();
+    assert_eq!(results.len(), 4, "3 characters and 1 hidden-text run");
+    let first = &results[0].at(&["locations"]).as_arr()[0];
+    let uri = first
+        .at(&["physicalLocation", "artifactLocation", "uri"])
+        .as_str();
+    assert!(uri.ends_with("/notes%20two.txt"), "{uri}");
+    let region = first.at(&["physicalLocation", "region"]);
+    assert_eq!(
+        (
+            region.at(&["startLine"]).as_int(),
+            region.at(&["startColumn"]).as_int()
+        ),
+        (2, 3)
+    );
+    assert_eq!(results[3].at(&["ruleId"]).as_str(), "hidden-text");
+
+    // From standard input there is no file to point at.
+    let r = sait(
+        &["scan-text", "--sarif", "-"],
+        Some("a\u{200B}b".as_bytes()),
+    );
+    assert_eq!(r.code, Some(1));
+    let doc = json(&r.stdout);
+    let results = doc.at(&["runs"]).as_arr()[0].at(&["results"]).as_arr();
+    assert_eq!(results.len(), 1);
+    assert!(results[0].get("locations").is_none());
+}

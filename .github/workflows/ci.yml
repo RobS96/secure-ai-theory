@@ -167,10 +167,11 @@ jobs:
             src gui/src tools configs docs/core docs/os docs/theory docs/compliance/README.md \
             README.md SECURITY.md CONTRIBUTING.md tests/cli.rs tests/common tests/schemas/README.md
 
-  # sait's OSCAL catalogue, as the binary prints it and as committed, against
-  # the official NIST schema kept in tests/schemas/ (its hash is checked here
-  # too), with a negative control: a broken catalogue must be refused, so a
-  # validator that accepts everything fails the job instead of passing it.
+  # sait's machine-readable output against the official schemas: the OSCAL
+  # catalogue (as printed and as committed; NIST schema in tests/schemas/)
+  # and SARIF reports from check and scan-text (OASIS schema). Each has a
+  # negative control: a broken document must be refused, so a validator that
+  # accepts everything fails the job instead of passing it.
   schemas:
     name: Schemas
     runs-on: ubuntu-24.04
@@ -199,6 +200,34 @@ jobs:
           jq '.catalog.uuid = "not-a-uuid"' "$RUNNER_TEMP/oscal.json" > "$RUNNER_TEMP/broken.json"
           if "$py" tools/validate_json_schema.py "$schema" "$RUNNER_TEMP/broken.json"; then
             echo "::error::the validator accepted a catalogue with a broken UUID"
+            exit 1
+          fi
+      # The SARIF schema is OASIS material: fetched from its canonical URL
+      # and checked against a pinned hash rather than copied into the repo.
+      - name: SARIF reports
+        env:
+          SARIF_SCHEMA_URL: https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json
+          SARIF_SCHEMA_SHA256: c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e
+        run: |
+          set -euo pipefail
+          py="$RUNNER_TEMP/schemas/bin/python"
+          schema="$RUNNER_TEMP/sarif-schema-2.1.0.json"
+          curl -sSfL --proto '=https' --max-time 60 -o "$schema" "$SARIF_SCHEMA_URL"
+          echo "$SARIF_SCHEMA_SHA256  $schema" | sha256sum -c -
+          cargo build --locked --quiet --bin sait
+          sait=target/debug/sait
+          rc=0; "$sait" check --sarif > "$RUNNER_TEMP/check.sarif" || rc=$?
+          [ "$rc" -le 1 ] || { echo "::error::sait check --sarif exited $rc"; exit 1; }
+          printf 'ok\nab\342\200\213c\363\240\201\210\363\240\201\251\n' > "$RUNNER_TEMP/hidden text.txt"
+          rc=0; "$sait" scan-text --sarif "$RUNNER_TEMP/hidden text.txt" > "$RUNNER_TEMP/text.sarif" || rc=$?
+          [ "$rc" -eq 1 ] || { echo "::error::scan-text --sarif missed hidden text (exit $rc)"; exit 1; }
+          rc=0; printf 'a\342\200\213b' | "$sait" scan-text --sarif - > "$RUNNER_TEMP/stdin.sarif" || rc=$?
+          [ "$rc" -eq 1 ] || { echo "::error::scan-text --sarif - exited $rc"; exit 1; }
+          "$py" tools/validate_json_schema.py "$schema" \
+            "$RUNNER_TEMP/check.sarif" "$RUNNER_TEMP/text.sarif" "$RUNNER_TEMP/stdin.sarif"
+          jq '.runs[0].results[0].kind = "broken"' "$RUNNER_TEMP/text.sarif" > "$RUNNER_TEMP/broken.sarif"
+          if "$py" tools/validate_json_schema.py "$schema" "$RUNNER_TEMP/broken.sarif"; then
+            echo "::error::the validator accepted a SARIF result with an invalid kind"
             exit 1
           fi
 
