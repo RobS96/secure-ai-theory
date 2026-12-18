@@ -47,7 +47,9 @@ sait site https://example.org --timeout 20 --json
 It reports AI-crawler and content-use preferences, `security.txt` (including its expiry),
 browser security headers, the edge in front of the site, TLS 1.3, and whether the server
 chose a hybrid post-quantum key exchange (X25519MLKEM768). A network failure is a SKIP,
-not a FAIL. A TLS-inspecting proxy between you and the site (common on corporate networks)
+not a FAIL. `--timeout` (default 15 seconds) bounds each request as a whole, from connecting
+to the last byte, so a server that sends slowly cannot hold the audit open; name resolution
+uses your system's resolver and its own timeout. A TLS-inspecting proxy between you and the site (common on corporate networks)
 changes what the TLS checks see: run it from an uninspected network for the site's real
 answer.
 
