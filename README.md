@@ -198,7 +198,7 @@ Report vulnerabilities privately through GitHub's
 not in public issues. See [SECURITY.md](SECURITY.md) for scope and response times.
 
 The project holds itself to its own underlay: pinned dependencies with `cargo deny`
-license and advisory checks, actions pinned to full commit SHAs, signed commits and tags,
+license and advisory checks and `cargo vet` audits, actions pinned to full commit SHAs, signed commits and tags,
 immutable releases with build provenance, and no `unsafe` code in the project's own
 crates.
 
