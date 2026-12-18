@@ -94,18 +94,21 @@ sait controls --markdown          # = docs/compliance/crosswalk.md
 | 2 | Usage or input error |
 
 JSON reports carry `tool`, `version`, `report_format` (currently 1), `command`,
-`generated` (RFC 3339, UTC), `platform`, `target`, a `summary` line and `findings`. Text
-taken from the system is escaped so that control and bidirectional characters cannot
-change how a report displays.
+`generated` (RFC 3339, UTC), `platform`, `target`, a `summary` line and `findings`. In
+every report (text, JSON and SARIF), text taken from the system, a website or a file name
+is escaped (a right-to-left override becomes `\u{202e}`), so control and bidirectional
+characters cannot change how a report displays in a terminal, a ticket or a dashboard.
 
 `--sarif` (on `check`, `site` and `scan-text`) writes [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/sarif-v2.1.0-errata01-os-complete.html),
-the format code-scanning tools read; CI checks it against the official schema, and the exit
-codes do not change. WARN and FAIL become results of kind `fail` (level `warning` and
-`error`), PASS `pass`, INFO `informational` and SKIP `open` ("could not tell"). Results
-from `scan-text` point at the file, line and column (`columnKind` is `unicodeCodePoints`,
-as the human report counts). A computer or a website has no file, so results from `check`
-and `site` carry no location. GitHub code scanning displays only results that have one, so
-use `scan-text` reports there (it also takes at most 25,000 results per run).
+the format code-scanning tools read; CI checks it against the official schema, and the
+exit codes do not change. Messages write `{` and `}` as `{{` and `}}`, as the standard
+requires, so that no text reads as a placeholder. WARN and FAIL become results of kind
+`fail` (level `warning` and `error`), PASS `pass`, INFO `informational` and SKIP `open`
+("could not tell"). Results from `scan-text` point at the file, line and column
+(`columnKind` is `unicodeCodePoints`, as the human report counts). A computer or a website
+has no file, so results from `check` and `site` carry no location. GitHub code scanning
+displays only results that have one, so use `scan-text` reports there (it also takes at
+most 25,000 results per run).
 
 ## The desktop app
 
