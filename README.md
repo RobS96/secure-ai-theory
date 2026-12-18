@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/RobS96/secure-ai-theory/actions/workflows/ci.yml/badge.svg)](https://github.com/RobS96/secure-ai-theory/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/RobS96/secure-ai-theory/badge)](https://scorecard.dev/viewer/?uri=github.com/RobS96/secure-ai-theory)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18365/badge)](https://www.bestpractices.dev/projects/18365)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
 A three-layer model for securing AI systems, turned into something you can run: a
