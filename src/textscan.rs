@@ -157,23 +157,48 @@ fn decode_tags(run: &[char]) -> String {
     s
 }
 
-/// Scan a text.
-#[must_use]
-pub fn scan(text: &str) -> Scan {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = Scan::default();
-    let mut line = 1;
-    let mut col = 0;
-    let mut positions = Vec::with_capacity(chars.len());
-    for &c in &chars {
-        col += 1;
-        positions.push((line, col));
-        if c == '\n' {
-            line += 1;
-            col = 0;
+/// Could this character be flagged? Context-dependent characters (ZWJ, ZWNJ,
+/// selectors, a BOM, tags) are judged by the visible text around them, so
+/// one invisible neighbour can never vouch for another.
+fn is_candidate(c: char) -> bool {
+    classify_simple(c).is_some()
+        || matches!(c, BOM | ZWJ | ZWNJ)
+        || is_tag(c)
+        || is_bmp_variation_selector(c)
+        || is_supplementary_variation_selector(c)
+}
+
+const KEYCAP: char = '\u{20E3}';
+
+/// What one pass flags: indices with their kind, and decoded tag runs as
+/// (start index, text).
+type PassResult = (Vec<(usize, Kind)>, Vec<(usize, String)>);
+
+/// One pass over `chars`. Later passes run over what is left after removing
+/// the flagged characters.
+fn pass(chars: &[char]) -> PassResult {
+    let mut hits = Vec::new();
+    let mut hidden = Vec::new();
+    // The nearest visible character on each side of every index, built once
+    // per pass so long invisible runs stay linear.
+    let mut before = Vec::with_capacity(chars.len());
+    let mut last = None;
+    for &c in chars {
+        before.push(last);
+        if !is_candidate(c) {
+            last = Some(c);
         }
     }
-    let at = |i: usize| positions.get(i).copied().unwrap_or((0, 0));
+    let mut after = vec![None; chars.len()];
+    last = None;
+    for (i, &c) in chars.iter().enumerate().rev() {
+        after[i] = last;
+        if !is_candidate(c) {
+            last = Some(c);
+        }
+    }
+    let visible_before = |i: usize| before[i];
+    let visible_after = |i: usize| after[i];
 
     let mut i = 0;
     while i < chars.len() {
@@ -183,29 +208,14 @@ pub fn scan(text: &str) -> Scan {
             while i < chars.len() && is_tag(chars[i]) {
                 i += 1;
             }
-            if !is_emoji_flag(&chars, start, i) {
-                for (j, &t) in chars.iter().enumerate().take(i).skip(start) {
-                    let (l, cl) = at(j);
-                    out.hits.push(Hit {
-                        line: l,
-                        column: cl,
-                        code_point: t as u32,
-                        kind: Kind::TagCharacter,
-                    });
-                }
-                out.hidden.push(HiddenText {
-                    line: at(start).0,
-                    text: decode_tags(&chars[start..i]),
-                });
+            if !is_emoji_flag(chars, start, i) {
+                hits.extend((start..i).map(|j| (j, Kind::TagCharacter)));
+                hidden.push((start, decode_tags(&chars[start..i])));
             }
             continue;
         }
 
-        let prev = if i > 0 {
-            chars.get(i - 1).copied()
-        } else {
-            None
-        };
+        let prev = i.checked_sub(1).map(|p| chars[p]);
         let next = chars.get(i + 1).copied();
         let kind = if let Some(k) = classify_simple(c) {
             Some(k)
@@ -218,58 +228,112 @@ pub fn scan(text: &str) -> Scan {
                 && next.is_some_and(is_pictographic);
             (!ok).then_some(Kind::ZeroWidth)
         } else if c == ZWNJ {
-            // Legitimate in Persian and Indic scripts; suspicious between ASCII.
-            let ascii_both =
-                prev.is_some_and(|p| p.is_ascii()) && next.is_some_and(|n| n.is_ascii());
-            ascii_both.then_some(Kind::ZeroWidth)
+            // Legitimate, alone, in Persian and Indic scripts; a run of them,
+            // or one between ASCII text, is a carrier.
+            let run = prev == Some(ZWNJ) || next == Some(ZWNJ);
+            let ascii_both = visible_before(i).is_some_and(|p| p.is_ascii())
+                && visible_after(i).is_some_and(|n| n.is_ascii());
+            (run || ascii_both).then_some(Kind::ZeroWidth)
         } else if is_supplementary_variation_selector(c) {
             Some(Kind::VariationSelector)
         } else if is_bmp_variation_selector(c) {
-            // One selector after an emoji or symbol is presentation; a run of
-            // them, or one after plain ASCII, is a carrier.
+            // One selector after an emoji or symbol is presentation, as is
+            // VS16 in a keycap (digit, # or *, VS16, U+20E3); a run of
+            // selectors, or one after plain ASCII text, is a carrier.
             let in_run = prev.is_some_and(is_bmp_variation_selector)
                 || next.is_some_and(is_bmp_variation_selector);
-            let after_ascii = prev.is_some_and(|p| p.is_ascii_alphanumeric());
-            (in_run || after_ascii).then_some(Kind::VariationSelector)
+            let keycap = c == '\u{FE0F}'
+                && next == Some(KEYCAP)
+                && prev.is_some_and(|p| p.is_ascii_digit() || p == '#' || p == '*');
+            let after_ascii = visible_before(i).is_some_and(|p| p.is_ascii_alphanumeric());
+            (in_run || (after_ascii && !keycap)).then_some(Kind::VariationSelector)
         } else {
             None
         };
         if let Some(kind) = kind {
-            let (l, cl) = at(i);
-            out.hits.push(Hit {
-                line: l,
-                column: cl,
-                code_point: c as u32,
-                kind,
-            });
+            hits.push((i, kind));
         }
         i += 1;
     }
-    out
+    (hits, hidden)
 }
 
-/// Remove every flagged character, keeping everything else byte-for-byte.
-#[must_use]
-pub fn strip(text: &str) -> String {
-    let s = scan(text);
-    if s.is_clean() {
-        return text.to_owned();
-    }
-    let mut flagged: Vec<(usize, usize)> = s.hits.iter().map(|h| (h.line, h.column)).collect();
-    flagged.sort_unstable();
-    let mut out = String::with_capacity(text.len());
+/// Scan `text`, returning the findings and the characters left once every
+/// flagged one is removed.
+///
+/// Removing a flagged character can change what its neighbours look like
+/// (two ZWNJs that sat either side of a zero-width space become a run), so
+/// the remaining text is scanned again until a pass finds nothing. Each pass
+/// removes at least one character, so this ends; the text left over scans
+/// clean by construction, which is what `strip` returns.
+fn scan_and_keep(text: &str) -> (Scan, Vec<char>) {
+    let chars: Vec<char> = text.chars().collect();
+    let mut positions = Vec::with_capacity(chars.len());
     let (mut line, mut col) = (1, 0);
-    for c in text.chars() {
+    for &c in &chars {
         col += 1;
-        if flagged.binary_search(&(line, col)).is_err() {
-            out.push(c);
-        }
+        positions.push((line, col));
         if c == '\n' {
             line += 1;
             col = 0;
         }
     }
-    out
+
+    let mut out = Scan::default();
+    // Indices into `chars` that no pass has flagged yet.
+    let mut live: Vec<usize> = (0..chars.len()).collect();
+    let mut view = chars.clone();
+    loop {
+        let (hits, hidden) = pass(&view);
+        if hits.is_empty() {
+            break;
+        }
+        for (vi, kind) in &hits {
+            let (line, column) = positions[live[*vi]];
+            out.hits.push(Hit {
+                line,
+                column,
+                code_point: view[*vi] as u32,
+                kind: *kind,
+            });
+        }
+        out.hidden
+            .extend(hidden.into_iter().map(|(vs, text)| HiddenText {
+                line: positions[live[vs]].0,
+                text,
+            }));
+        let mut flagged = hits.iter().map(|(vi, _)| *vi).peekable();
+        let mut kept = Vec::with_capacity(live.len());
+        for (vi, &oi) in live.iter().enumerate() {
+            if flagged.peek() == Some(&vi) {
+                flagged.next();
+            } else {
+                kept.push(oi);
+            }
+        }
+        live = kept;
+        view = live.iter().map(|&oi| chars[oi]).collect();
+    }
+    out.hits.sort_by_key(|h| (h.line, h.column));
+    out.hidden.sort_by_key(|h| h.line);
+    (out, view)
+}
+
+/// Scan a text.
+#[must_use]
+pub fn scan(text: &str) -> Scan {
+    scan_and_keep(text).0
+}
+
+/// Remove every flagged character, keeping everything else byte-for-byte.
+/// The result always scans clean.
+#[must_use]
+pub fn strip(text: &str) -> String {
+    let (s, kept) = scan_and_keep(text);
+    if s.is_clean() {
+        return text.to_owned();
+    }
+    kept.into_iter().collect()
 }
 
 #[cfg(test)]
@@ -356,6 +420,64 @@ mod tests {
     fn fillers_and_format_controls() {
         assert_eq!(scan("a\u{3164}b").hits[0].kind, Kind::InvisibleFiller);
         assert_eq!(scan("a\u{206B}b").hits[0].kind, Kind::FormatControl);
+    }
+
+    #[test]
+    fn invisible_neighbours_do_not_shield_each_other() {
+        // A run of ZWNJs between ASCII letters carries data, however long.
+        assert_eq!(scan("a\u{200C}\u{200C}b").hits.len(), 2);
+        // Each character is judged by the visible text around it, not by an
+        // invisible neighbour: a selector after a ZWNJ after a letter, and the
+        // ZWNJ itself, are both carriers.
+        assert_eq!(scan("a\u{200C}\u{FE0F}b").hits.len(), 2);
+        // Positions still point into the original text, in order.
+        let s = scan("a\u{200C}\u{200B}b");
+        assert_eq!(
+            s.hits
+                .iter()
+                .map(|h| (h.column, h.kind))
+                .collect::<Vec<_>>(),
+            vec![(2, Kind::ZeroWidth), (3, Kind::ZeroWidth)]
+        );
+    }
+
+    #[test]
+    fn stripped_text_scans_clean() {
+        for text in [
+            "a\u{200C}\u{200B}b",
+            "x\u{200D}\u{200C}y",
+            "a\u{200B}\u{FE0F}",
+            "x\u{FE0F}\u{200D}\u{1F600}",
+            "\u{0645}\u{200C}\u{200B}\u{200C}\u{062E}",
+            "\u{2764}\u{FE0F}\u{200B}\u{FE0F}",
+        ] {
+            let once = strip(text);
+            assert!(
+                scan(&once).is_clean(),
+                "{text:?} stripped to {once:?}, which still scans dirty"
+            );
+            assert_eq!(strip(&once), once);
+        }
+    }
+
+    #[test]
+    fn long_invisible_runs_scan_in_linear_time() {
+        // 200,000 selectors after a letter: one pass, no per-character walk
+        // back over the run (that would be quadratic on a 16 MiB input).
+        let text = format!("a{}", "\u{FE01}".repeat(200_000));
+        assert_eq!(scan(&text).hits.len(), 200_000);
+        let zwnj = format!("a{}b", "\u{200C}".repeat(200_000));
+        assert_eq!(strip(&zwnj), "ab");
+    }
+
+    #[test]
+    fn emoji_sequences_stay_clean() {
+        // Heart on fire: heart, VS16, ZWJ, fire.
+        assert!(scan("\u{2764}\u{FE0F}\u{200D}\u{1F525}").is_clean());
+        // Keycaps: a digit, # or *, then VS16 and COMBINING ENCLOSING KEYCAP.
+        assert!(scan("1\u{FE0F}\u{20E3} #\u{FE0F}\u{20E3} *\u{FE0F}\u{20E3}").is_clean());
+        // A selector after a letter is still a carrier.
+        assert_eq!(scan("a\u{FE0F}\u{20E3}").hits.len(), 1);
     }
 
     #[test]
