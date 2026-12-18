@@ -33,6 +33,11 @@ fn usage_errors_exit_2_with_a_message() {
         (&["check", "extra"], "no positional arguments"),
         (&["check", "--frobnicate"], "unknown option --frobnicate"),
         (&["check", "--layer", "bogus"], "unknown layer"),
+        // A mistyped ID must not leave the check running unnoticed.
+        (
+            &["check", "--skip", "SAIT-UND-3"],
+            "unknown check \"SAIT-UND-3\"",
+        ),
         (&["check", "--layer"], "--layer needs a value"),
         (
             &["check", "--layer", "core", "--layer", "overlay"],
@@ -189,8 +194,8 @@ fn check_reports_every_finding_consistently() {
         assert!(!f.at(&["controls"]).as_arr().is_empty());
     }
 
-    // --layer filters; --skip keeps the named check in the report as a
-    // SKIP, so the record shows it was not run.
+    // --layer filters; --skip (any letter case) keeps the named check in
+    // the report as a SKIP, so the record shows it was not run.
     let j = json(&sait(&["check", "--layer", "core", "--json"], None).stdout);
     let core = j.at(&["findings"]).as_arr();
     assert!(core.iter().all(|f| f.at(&["layer"]).as_str() == "core"));
@@ -202,7 +207,14 @@ fn check_reports_every_finding_consistently() {
         .to_owned();
     let j = json(
         &sait(
-            &["check", "--layer", "core", "--skip", &first, "--json"],
+            &[
+                "check",
+                "--layer",
+                "core",
+                "--skip",
+                &first.to_ascii_lowercase(),
+                "--json",
+            ],
             None,
         )
         .stdout,
@@ -259,6 +271,26 @@ fn scan_text_from_files_and_stdin() {
     assert_eq!(r.code, Some(0));
     assert_eq!(r.stdout, "password\nok\n");
     assert!(r.stderr.contains("removed 3 invisible character(s)"));
+}
+
+// A file name is text from the system as well: the reports must not carry its
+// bidirectional controls to whoever reads them.
+#[test]
+fn scan_text_reports_escape_the_file_name() {
+    let dir = scratch("scan_text_reports_escape_the_file_name");
+    let file = dir.join("a\u{202E}txt.exe");
+    std::fs::write(&file, "pass\u{200B}word\n").expect("write");
+    let path = file.to_str().expect("utf-8 path");
+
+    let r = sait(&["scan-text", "--json", path], None);
+    assert_eq!(r.code, Some(1));
+    assert!(!r.stdout.contains('\u{202E}'), "{}", r.stdout);
+    let source = json(&r.stdout).at(&["source"]).as_str().to_owned();
+    assert!(source.ends_with("a\\u{202e}txt.exe"), "{source}");
+
+    let r = sait(&["scan-text", "--sarif", path], None);
+    assert_eq!(r.code, Some(1));
+    assert!(!r.stdout.contains('\u{202E}'), "{}", r.stdout);
 }
 
 #[test]

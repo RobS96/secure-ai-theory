@@ -1,7 +1,8 @@
 //! `sait`: the Secure AI Theory command-line tool.
 //!
 //! Exit codes: 0 = nothing failed; 1 = a FAIL (or a WARN under `--strict`),
-//! or hidden characters found by `scan-text`; 2 = usage or input error.
+//! or hidden characters found by `scan-text`; 2 = usage or input error;
+//! 101 = internal error (a panic: a bug to report).
 
 #![forbid(unsafe_code)]
 
@@ -45,7 +46,7 @@ OUTPUT:
 
 EXIT CODES:
     0  nothing failed          1  FAIL found (or WARN with --strict; hidden text found)
-    2  usage or input error
+    2  usage or input error    101  internal error (a bug: please report it)
 
 sait never changes settings, never reads secret values, and never sends data
 anywhere except the three requests `sait site` makes to the URL you give it.
@@ -148,6 +149,15 @@ fn cmd_check(mut a: Args) -> CmdResult {
     if !a.positional()?.is_empty() {
         return Err(usage_err("check takes no positional arguments"));
     }
+    // A mistyped ID would otherwise leave the check running unnoticed.
+    if let Some(s) = skip
+        .iter()
+        .find(|s| !checks::CHECKS.iter().any(|c| c.id.eq_ignore_ascii_case(s)))
+    {
+        return Err(usage_err(format!(
+            "unknown check {s:?} for --skip (the IDs are listed in the report, e.g. SAIT-UND-03)"
+        )));
+    }
     let findings = checks::run(&Context::current(), layer, &skip);
     if json {
         out(&report::json("check", None, &findings));
@@ -206,8 +216,8 @@ fn cmd_site(mut a: Args) -> CmdResult {
                     ("version", Value::str(env!("CARGO_PKG_VERSION"))),
                     ("report_format", Value::Int(report::REPORT_FORMAT)),
                     ("command", Value::str("site")),
-                    ("target", Value::str(url.clone())),
-                    ("skipped", Value::str(e)),
+                    ("target", Value::str(report::sanitize(url))),
+                    ("skipped", Value::str(report::sanitize(&e))),
                     ("findings", Value::Arr(Vec::new())),
                 ])
                 .to_pretty());
@@ -310,7 +320,7 @@ fn cmd_scan_text(mut a: Args) -> CmdResult {
             ("version", Value::str(env!("CARGO_PKG_VERSION"))),
             ("report_format", Value::Int(report::REPORT_FORMAT)),
             ("command", Value::str("scan-text")),
-            ("source", Value::str(src.clone())),
+            ("source", Value::str(report::sanitize(src))),
             ("clean", Value::Bool(scan.is_clean())),
             ("hits", Value::Arr(hits)),
             ("hidden_text", Value::Arr(hidden)),

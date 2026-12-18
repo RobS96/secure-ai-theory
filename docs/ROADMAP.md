@@ -13,6 +13,9 @@ Plans, not promises. Each item becomes an issue before work starts.
 - **Linux:** system-wide crypto policy (Fedora/RHEL `update-crypto-policies`) and
   AppArmor/SELinux state.
 - **Reports:** an OSCAL assessment-results export.
+- **Exit codes:** decide whether `--strict` also fails when a check could not run, as
+  distinct from one skipped on request. Until then, a CI gate reads `summary.skip` in the
+  JSON report ([research refresh](research/2026-12-18-research-refresh.md#exit-status)).
 
 ## Later
 

@@ -1,9 +1,10 @@
 //! Human and JSON reports.
 //!
 //! Text that came from outside the program (HTTP headers, robots.txt, file
-//! contents) is escaped before it reaches a terminal, so a hostile server
-//! cannot smuggle terminal escape sequences or bidirectional overrides into
-//! the operator's screen.
+//! contents) is escaped in every report (human, JSON and SARIF), so a hostile
+//! server cannot smuggle terminal escape sequences or bidirectional overrides
+//! onto a screen: JSON and SARIF reports end up in tickets and dashboards that
+//! people read.
 
 use std::fmt::Write as _;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -99,8 +100,11 @@ pub fn finding_json(f: &Finding) -> Value {
         ("layer", Value::str(f.layer.as_str())),
         ("title", Value::str(f.title)),
         ("status", Value::str(f.outcome.status.as_str())),
-        ("summary", Value::str(f.outcome.summary.clone())),
-        ("details", Value::strs(f.outcome.details.iter().cloned())),
+        ("summary", Value::str(sanitize(&f.outcome.summary))),
+        (
+            "details",
+            Value::strs(f.outcome.details.iter().map(|d| sanitize(d))),
+        ),
         ("controls", Value::strs(f.controls.iter().copied())),
         ("remediation", Value::str(f.remediation)),
     ])
@@ -133,7 +137,10 @@ pub fn json(command: &str, target: Option<&str>, findings: &[Finding]) -> String
                 ("arch", Value::str(std::env::consts::ARCH)),
             ]),
         ),
-        ("target", target.map_or(Value::Null, Value::str)),
+        (
+            "target",
+            target.map_or(Value::Null, |t| Value::str(sanitize(t))),
+        ),
         ("summary", tally_json(&Tally::of(findings))),
         (
             "findings",
@@ -237,6 +244,27 @@ mod tests {
             assert!(j.contains(key), "{key} missing from {j}");
         }
         assert!(json("check", None, &[]).contains("\"target\": null"));
+    }
+
+    // usage.md: text taken from the system is escaped in JSON reports too,
+    // which end up in tickets and dashboards that people read.
+    #[test]
+    fn json_report_escapes_untrusted_text() {
+        let f = Finding {
+            outcome: Outcome::warn("Contact: a\u{202E}b").detail("x\u{1b}[31m"),
+            ..finding(Status::Warn, "unused")
+        };
+        let doc = json("site", Some("https://example.org/\u{2066}"), &[f]);
+        for raw in ["\u{202E}", "\u{2066}", "\\u001b"] {
+            assert!(!doc.contains(raw), "{raw:?} reached the report:\n{doc}");
+        }
+        for needle in [
+            r#""summary": "Contact: a\\u{202e}b""#,
+            r#""x\\u{1b}[31m""#,
+            r#""target": "https://example.org/\\u{2066}""#,
+        ] {
+            assert!(doc.contains(needle), "{needle} missing:\n{doc}");
+        }
     }
 
     #[test]
