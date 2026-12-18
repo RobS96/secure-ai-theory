@@ -1,0 +1,96 @@
+name: Fuzz
+
+# libFuzzer over the code that reads attacker-controlled input: the
+# invisible-character scanner (text), the HTTP response parser (http), URL
+# and redirect handling (url) and the JSON string escaper (json), with the
+# invariants in src/fuzzing.rs. Short runs on every change, long runs weekly.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# As in ci.yml: a newer push to a pull request cancels the older run; runs on
+# main and the weekly schedule each get a group of their own (the run id).
+concurrency:
+  group: fuzz-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [text, http, url, json]
+    env:
+      # Seconds per target: one minute per change, fifteen on the schedule.
+      SECONDS_TO_RUN: ${{ github.event_name == 'schedule' && '900' || '60' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # cargo-fuzz needs nightly for the sanitizer flags. Built from
+      # crates.io at a pinned version, like the other CI tools.
+      - name: Install nightly and cargo-fuzz
+        run: |
+          rustup toolchain install nightly --profile minimal
+          cargo +nightly install --locked cargo-fuzz@0.13.2
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: fuzz
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # cargo-fuzz has no --locked: given a fuzz/Cargo.lock that no longer
+      # matches fuzz/Cargo.toml, `cargo fuzz run` re-resolves it on the runner,
+      # fuzzes a dependency set nobody reviewed, and the job stays green.
+      # Resolve with --locked first, so a stale lock fails here instead.
+      - name: Check fuzz/Cargo.lock is up to date
+        run: cargo +nightly metadata --locked --format-version 1 --manifest-path fuzz/Cargo.toml > /dev/null
+
+      # The corpus libFuzzer grows is kept between runs (actions/cache, a
+      # GitHub-owned action), so the weekly fifteen minutes start where the
+      # last run stopped instead of from the seeds. Only runs on main save;
+      # a pull request restores main's corpus and leaves it as it was.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.target }}-
+
+      - name: Fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          mkdir -p "fuzz/corpus/$TARGET"
+          cargo +nightly fuzz run --fuzz-dir fuzz "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" -- \
+            -max_total_time="$SECONDS_TO_RUN" -rss_limit_mb=2048 -timeout=30
+
+      # Saved whether or not the run found a crash: the inputs it reached
+      # are worth keeping either way.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && github.ref == 'refs/heads/main'
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+
+      - name: Keep the crashing input
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crash-${{ matrix.target }}
+          path: fuzz/artifacts/
+          if-no-files-found: ignore
+          retention-days: 30

@@ -18,6 +18,8 @@
 
 pub mod catalogue;
 pub mod checks;
+#[doc(hidden)]
+pub mod fuzzing;
 pub mod json;
 pub mod model;
 pub mod probe;

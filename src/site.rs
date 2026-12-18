@@ -436,7 +436,7 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
 
 /// Where a `Location` header sends the next request, or `None` when the
 /// redirect leaves HTTPS (or is a form this client does not follow).
-fn redirect_target(current: &Target, location: &str) -> Option<Result<Target, String>> {
+pub(crate) fn redirect_target(current: &Target, location: &str) -> Option<Result<Target, String>> {
     if location.starts_with("https://") {
         Some(parse_url(location))
     } else if location.starts_with("//") {
