@@ -882,8 +882,10 @@ mod tests {
         let t = parse_url("https://example.com/a b\r\nX-Injected: 1#frag").unwrap();
         assert_eq!(t.path, "/a%20b%0D%0AX-Injected:%201");
         assert_eq!(
-            parse_url("https://example.com/caf\u{e9}").unwrap().path,
-            "/caf%C3%A9"
+            parse_url("https://example.com/r\u{e9}sum\u{e9}")
+                .unwrap()
+                .path,
+            "/r%C3%A9sum%C3%A9"
         );
         assert_eq!(parse_url("https://example.com#top").unwrap().path, "/");
         // Already-encoded and reserved characters pass through untouched.
