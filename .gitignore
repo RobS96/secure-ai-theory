@@ -3,3 +3,6 @@
 .DS_Store
 *.profraw
 __pycache__/
+
+# Local virtualenvs (CONTRIBUTING.md: the schema check)
+/.venv*/
