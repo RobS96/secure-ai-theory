@@ -6,3 +6,5 @@
 Cargo.lock linguist-generated=true
 controls/*.json linguist-generated=true
 docs/compliance/crosswalk.md linguist-generated=true
+# Fuzz seeds are raw bytes (HTTP needs its CRLFs).
+fuzz/seeds/** binary
