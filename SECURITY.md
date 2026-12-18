@@ -62,8 +62,10 @@ before you disclose it.
 - No `unsafe` code in the project's own crates (`#![forbid(unsafe_code)]`).
 - Cryptography from AWS-LC through `aws-lc-rs`, pinned to exact versions; no OpenSSL,
   `ring` or `native-tls` (banned in `deny.toml`).
-- `cargo deny` advisory, license, ban and source checks, and dependency review, on every
-  pull request; Dependabot updates with a seven-day cool-down.
+- `cargo deny` advisory, license, ban and source checks, `cargo vet` (audits imported from
+  seven organizations' published sets; every other crate is a named exemption, the
+  baseline to audit down), and dependency review, on every pull request; Dependabot
+  updates with a seven-day cool-down.
 - GitHub Actions pinned to full commit SHAs, least-privilege tokens, and `zizmor` workflow
   analysis; OpenSSF Scorecard published.
 - Signed commits and tags; branch protection on `main`; immutable releases with

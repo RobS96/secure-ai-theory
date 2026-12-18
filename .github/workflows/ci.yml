@@ -128,8 +128,9 @@ jobs:
       - name: Desktop app on 1.95
         run: cargo +1.95 check --locked -p sait-gui
 
-  # cargo-deny checks the whole dependency graph whatever the host, so one
-  # runner is enough. Built from crates.io at a pinned version.
+  # cargo-deny and cargo-vet check the whole dependency graph whatever the
+  # host, so one runner is enough. Both are built from crates.io at pinned
+  # versions.
   supply-chain:
     name: Supply chain
     runs-on: ubuntu-24.04
@@ -138,10 +139,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install cargo-deny
-        run: cargo install --locked cargo-deny@0.19.9
+      - name: Install cargo-deny and cargo-vet
+        run: cargo install --locked cargo-deny@0.19.9 cargo-vet@0.10.2
       - name: Advisories, bans, licences and sources (whole workspace)
         run: cargo deny --workspace --locked check
+      # Every crate in Cargo.lock is covered by an audit (imported from the
+      # organizations in supply-chain/config.toml, or our own) or by a named
+      # exemption. --locked: only the committed imports.lock, no network.
+      - name: Audits (cargo vet)
+        run: cargo vet check --locked
 
   # Every Markdown file and control statement in its layer's English, the
   # linter's own tests, and a spelling check.

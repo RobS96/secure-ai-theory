@@ -4,8 +4,8 @@ Plans, not promises. Each item becomes an issue before work starts.
 
 ## Next (0.2)
 
-- **cargo-vet** audits for the dependency tree, importing published audits, alongside
-  `cargo deny`.
+- **cargo-vet:** replace exemptions with audits, starting with the crates on the
+  cryptographic path (`aws-lc-rs`, `aws-lc-sys`, `rustls`, `rustls-webpki`, `zeroize`).
 - **More host checks:** screen lock and idle timeout, Bluetooth and AirDrop exposure,
   browser AI-extension inventory, local model file permissions.
 - **Windows:** read the WindowsAI and Copilot policies directly, and Schannel's hybrid

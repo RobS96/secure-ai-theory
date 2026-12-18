@@ -44,7 +44,12 @@ cargo test --workspace --locked
 python3 tools/locale_lint.py
 python3 -m unittest discover -s tools -p 'test_*.py'
 cargo deny --locked check          # needs cargo-deny
+cargo vet check --locked           # needs cargo-vet
 ```
+
+A new dependency, or a new version of one, needs a `cargo vet` audit or an exemption in
+`supply-chain/config.toml`; `cargo vet` says which crates are not covered. Say in the pull
+request which you chose and why.
 
 If you change the catalogue (`src/catalogue.rs`), regenerate its exports, or the
 `generated_files_are_current` test fails:
