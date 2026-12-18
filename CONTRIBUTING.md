@@ -58,7 +58,15 @@ cargo run --locked --bin sait -- controls --markdown > docs/compliance/crosswalk
 If you add a file under `configs/`, add it to `gui/src/embedded_configs.rs` too; the
 `configs_are_complete` test checks the two match.
 
-### Fuzzing
+## Pull requests
+
+- Keep each pull request to one change, with a clear description of what and why.
+- Sign your commits (`git commit -S`); `main` only accepts signed commits.
+- CI must pass on macOS, Windows and Linux.
+- Add or update tests for behavior changes, and a line in `CHANGELOG.md` under
+  "Unreleased".
+
+## Fuzzing
 
 `fuzz/` holds libFuzzer targets for the code that reads input an attacker controls: `text`
 (`scan-text`), `http` (a server's response), `url` (URLs and redirects) and `json` (strings
@@ -72,11 +80,3 @@ cargo +nightly fuzz run --fuzz-dir fuzz text fuzz/seeds/text -- -max_total_time=
 ```
 
 A crash leaves its input in `fuzz/artifacts/`; add it to `fuzz/seeds/<target>/` with the fix.
-
-## Pull requests
-
-- Keep each pull request to one change, with a clear description of what and why.
-- Sign your commits (`git commit -S`); `main` only accepts signed commits.
-- CI must pass on macOS, Windows and Linux.
-- Add or update tests for behavior changes, and a line in `CHANGELOG.md` under
-  "Unreleased".
