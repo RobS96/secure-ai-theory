@@ -60,6 +60,12 @@ cargo run --locked --bin sait -- controls --oscal    > controls/oscal-catalog.js
 cargo run --locked --bin sait -- controls --markdown > docs/compliance/crosswalk.md
 ```
 
+CI measures test coverage of the library and CLI with `cargo-llvm-cov` (the "Coverage"
+job: the summary is on the run's page, the LCOV file is an artifact), and fails below 70%
+of lines; raise that floor in `ci.yml` when coverage has grown. To measure it
+yourself: `rustup component add llvm-tools`, `cargo install cargo-llvm-cov`, then
+`cargo llvm-cov -p secure-ai-theory --open`.
+
 If you add a file under `configs/`, add it to `gui/src/embedded_configs.rs` too; the
 `configs_are_complete` test checks the two match.
 
