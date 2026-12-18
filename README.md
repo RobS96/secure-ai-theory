@@ -188,7 +188,7 @@ back. CI validates every file (`plutil`, JSON and TOML parsers, `sshd -t`, `ngin
 | Usage, building and releases | [docs/usage.md](docs/usage.md) · [verify a download](docs/verify-downloads.md) |
 | Accessibility | [docs/accessibility.md](docs/accessibility.md) |
 | Design decisions | [docs/adr/](docs/adr) |
-| Research behind the 2026.12 catalogue | [docs/research/2026-12-11-research-brief.md](docs/research/2026-12-11-research-brief.md) |
+| Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) |
 | Roadmap | [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 ## Security
