@@ -165,7 +165,42 @@ jobs:
         run: |
           "$RUNNER_TEMP/tools/bin/typos" --config _typos.toml \
             src gui/src tools configs docs/core docs/os docs/theory docs/compliance/README.md \
-            README.md SECURITY.md CONTRIBUTING.md
+            README.md SECURITY.md CONTRIBUTING.md tests/cli.rs tests/common tests/schemas/README.md
+
+  # sait's OSCAL catalogue, as the binary prints it and as committed, against
+  # the official NIST schema kept in tests/schemas/ (its hash is checked here
+  # too), with a negative control: a broken catalogue must be refused, so a
+  # validator that accepts everything fails the job instead of passing it.
+  schemas:
+    name: Schemas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Install the validator (pinned wheel hashes)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/schemas"
+          "$RUNNER_TEMP/schemas/bin/pip" install --require-hashes --only-binary=:all: \
+            -r .github/workflow-tools/schema-requirements.txt
+      - name: OSCAL catalogue
+        run: |
+          set -euo pipefail
+          py="$RUNNER_TEMP/schemas/bin/python"
+          schema=tests/schemas/oscal_catalog_schema.json
+          echo "5e120afbd14c480a9498ab6388857ef32b3b880e458525e966ff7c7f59333d90  $schema" | sha256sum -c -
+          cargo run --locked --quiet --bin sait -- controls --oscal > "$RUNNER_TEMP/oscal.json"
+          "$py" tools/validate_json_schema.py "$schema" "$RUNNER_TEMP/oscal.json" controls/oscal-catalog.json
+          jq '.catalog.uuid = "not-a-uuid"' "$RUNNER_TEMP/oscal.json" > "$RUNNER_TEMP/broken.json"
+          if "$py" tools/validate_json_schema.py "$schema" "$RUNNER_TEMP/broken.json"; then
+            echo "::error::the validator accepted a catalogue with a broken UUID"
+            exit 1
+          fi
 
   # The reference configurations, checked by the tools that will read them.
   configs-linux:

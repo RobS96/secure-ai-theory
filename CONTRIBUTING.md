@@ -58,6 +58,17 @@ cargo run --locked --bin sait -- controls --markdown > docs/compliance/crosswalk
 If you add a file under `configs/`, add it to `gui/src/embedded_configs.rs` too; the
 `configs_are_complete` test checks the two match.
 
+`tests/cli.rs` runs the built `sait` binary end to end (arguments, exit codes, JSON output,
+input limits); add a case there when you change what a command accepts or prints. CI also
+checks the OSCAL export against NIST's official schema. To run that check yourself:
+
+```sh
+python3 -m venv .venv-schemas
+.venv-schemas/bin/pip install jsonschema regex
+cargo run --locked --bin sait -- controls --oscal > /tmp/oscal.json
+.venv-schemas/bin/python tools/validate_json_schema.py tests/schemas/oscal_catalog_schema.json /tmp/oscal.json
+```
+
 ## Pull requests
 
 - Keep each pull request to one change, with a clear description of what and why.

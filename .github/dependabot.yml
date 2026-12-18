@@ -27,8 +27,9 @@ updates:
       github-actions:
         patterns: ["*"]
 
-  # The hash-pinned PyPI wheels CI installs (zizmor, typos): the version and the
-  # wheel hashes in .github/workflow-tools/requirements.txt.
+  # The hash-pinned PyPI wheels CI installs: zizmor and typos
+  # (requirements.txt) and the schema validator (schema-requirements.txt),
+  # versions and wheel hashes alike.
   - package-ecosystem: "pip"
     directory: "/.github/workflow-tools"
     schedule:
