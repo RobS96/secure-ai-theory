@@ -108,13 +108,16 @@ sait check --layer underlay --json      # one layer, machine-readable
 sait site https://example.org           # AI-crawler preferences, headers, TLS 1.3, hybrid ML-KEM
 sait site https://example.org --cnsa    # also expect the CNSA 2.0 group (ML-KEM-1024 + P-384)
 sait scan-text suspicious-prompt.txt    # hidden Unicode tags, bidi controls, zero-width runs
+sait scan-text --sarif prompt.txt       # SARIF 2.1.0 with file, line and column
 sait self-test                          # ML-KEM-1024, ML-DSA-87, AES-256-GCM, SHA-384/512
 sait controls --markdown                # the control catalogue and crosswalk
 ```
 
 Exit codes: `0` nothing failed, `1` a FAIL (or a WARN with `--strict`, or hidden text
-found), `2` a usage or input error. Every result is PASS, INFO, SKIP, WARN or FAIL, and
-SKIP always says why (for example, a check that needs administrator rights).
+found), `2` a usage or input error, `101` an internal error (a bug: please report it).
+Every result is PASS, INFO, SKIP, WARN or FAIL, and SKIP always says why (for example, a
+check that needs administrator rights); a SKIP never changes the exit code. All of this is
+in [docs/usage.md](docs/usage.md#exit-codes-json-and-sarif).
 
 `sait` is read-only. It never changes a setting, never reads a secret value (it reports
 only that a variable or file exists, and its permissions), and sends nothing anywhere
