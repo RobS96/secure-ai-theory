@@ -89,7 +89,15 @@ sait controls --markdown          # = docs/compliance/crosswalk.md
 |---|---|
 | 0 | Nothing failed |
 | 1 | A FAIL was found (or a WARN with `--strict`, or hidden text with `scan-text`) |
-| 2 | Usage or input error |
+| 2 | Usage or input error, including an unknown check ID given to `--skip` |
+| 101 | Internal error: `sait` panicked. This is a bug; please report it. |
+
+A check that could not run (for example, a setting hidden by a sandbox, or a site that
+could not be reached) is a SKIP. A SKIP does not change the exit code, even with
+`--strict`. A CI gate that must not pass without checking should read the JSON report:
+`summary.skip` for `check`, and the `skipped` field that `site` writes when it cannot
+reach the URL. Codes 126, 127 and 128 plus a signal number come from the shell, not from
+`sait`.
 
 JSON reports carry `tool`, `version`, `report_format` (currently 1), `command`,
 `generated` (RFC 3339, UTC), `platform`, `target`, a `summary` line and `findings`. Text

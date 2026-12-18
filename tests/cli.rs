@@ -33,6 +33,11 @@ fn usage_errors_exit_2_with_a_message() {
         (&["check", "extra"], "no positional arguments"),
         (&["check", "--frobnicate"], "unknown option --frobnicate"),
         (&["check", "--layer", "bogus"], "unknown layer"),
+        // A mistyped ID must not leave the check running unnoticed.
+        (
+            &["check", "--skip", "SAIT-UND-3"],
+            "unknown check \"SAIT-UND-3\"",
+        ),
         (&["check", "--layer"], "--layer needs a value"),
         (
             &["check", "--layer", "core", "--layer", "overlay"],
@@ -189,8 +194,8 @@ fn check_reports_every_finding_consistently() {
         assert!(!f.at(&["controls"]).as_arr().is_empty());
     }
 
-    // --layer filters; --skip keeps the named check in the report as a
-    // SKIP, so the record shows it was not run.
+    // --layer filters; --skip (any letter case) keeps the named check in
+    // the report as a SKIP, so the record shows it was not run.
     let j = json(&sait(&["check", "--layer", "core", "--json"], None).stdout);
     let core = j.at(&["findings"]).as_arr();
     assert!(core.iter().all(|f| f.at(&["layer"]).as_str() == "core"));
@@ -202,7 +207,14 @@ fn check_reports_every_finding_consistently() {
         .to_owned();
     let j = json(
         &sait(
-            &["check", "--layer", "core", "--skip", &first, "--json"],
+            &[
+                "check",
+                "--layer",
+                "core",
+                "--skip",
+                &first.to_ascii_lowercase(),
+                "--json",
+            ],
             None,
         )
         .stdout,
