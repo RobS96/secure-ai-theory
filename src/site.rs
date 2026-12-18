@@ -11,9 +11,11 @@
 //! example) the TLS findings describe the proxy, not the origin.
 
 use std::io::{self, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{Shutdown, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use rustls::pki_types::ServerName;
 use rustls::{ClientConfig, ClientConnection, StreamOwned};
@@ -133,7 +135,7 @@ pub fn parse_url(url: &str) -> Result<Target, String> {
     let rest = url
         .strip_prefix("https://")
         .ok_or_else(|| "only https:// URLs are audited".to_owned())?;
-    let (authority, path) = match rest.find('/') {
+    let (authority, path) = match rest.find(['/', '?', '#']) {
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, "/"),
     };
@@ -159,8 +161,44 @@ pub fn parse_url(url: &str) -> Result<Target, String> {
     Ok(Target {
         host: host.to_ascii_lowercase(),
         port,
-        path: path.to_owned(),
+        path: request_target(path),
     })
+}
+
+/// The request target for a path from a URL or a `Location` header: the
+/// fragment is dropped (it is never sent), and every byte outside visible
+/// ASCII is percent-encoded, so neither the operator's URL nor a server's
+/// redirect can put a space, CR or LF into the request line.
+#[must_use]
+pub fn request_target(path: &str) -> String {
+    let path = path.split('#').next().unwrap_or_default();
+    let mut out = String::with_capacity(path.len() + 1);
+    if !path.starts_with('/') {
+        out.push('/');
+    }
+    for b in path.bytes() {
+        if (0x21..=0x7e).contains(&b) {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// The `Host` header value: IPv6 literals go back in brackets, and the port
+/// is named when it is not 443.
+fn host_header(t: &Target) -> String {
+    let host = if t.host.contains(':') {
+        format!("[{}]", t.host)
+    } else {
+        t.host.clone()
+    };
+    if t.port == 443 {
+        host
+    } else {
+        format!("{host}:{}", t.port)
+    }
 }
 
 /// What the TLS handshake negotiated.
@@ -284,7 +322,46 @@ pub fn parse_response(raw: &[u8]) -> Result<(u16, Headers, Vec<u8>), String> {
     Ok((status, headers, body))
 }
 
+/// Shut `sock` down at `deadline`, so no stage of a request (TLS handshake,
+/// writing, reading) can outlast it however slowly the server sends.
+/// Dropping the returned sender stops the watchdog early.
+fn watchdog(sock: &TcpStream, deadline: Instant) -> Result<mpsc::Sender<()>, String> {
+    let sock = sock.try_clone().map_err(|e| e.to_string())?;
+    let (stop, stopped) = mpsc::channel::<()>();
+    thread::spawn(move || {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if let Err(mpsc::RecvTimeoutError::Timeout) = stopped.recv_timeout(left) {
+            let _ = sock.shutdown(Shutdown::Both);
+        }
+    });
+    Ok(stop)
+}
+
+/// Read a whole response: until the server closes, `cap` bytes arrive, or
+/// `deadline` passes.
+fn read_response<R: Read>(r: &mut R, cap: usize, deadline: Instant) -> Result<Vec<u8>, String> {
+    let mut raw = Vec::new();
+    let mut buf = [0u8; 16 * 1024];
+    while Instant::now() < deadline {
+        match r.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                raw.extend_from_slice(&buf[..n]);
+                if raw.len() > cap {
+                    break;
+                }
+            }
+            // Many servers close without close_notify after `Connection: close`.
+            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => break,
+            Err(e) if raw.is_empty() => return Err(e.to_string()),
+            Err(_) => break,
+        }
+    }
+    Ok(raw)
+}
+
 fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<Response, String> {
+    let deadline = Instant::now() + timeout;
     let name = ServerName::try_from(t.host.clone()).map_err(|e| format!("server name: {e}"))?;
     let addrs: Vec<_> = (t.host.as_str(), t.port)
         .to_socket_addrs()
@@ -293,7 +370,12 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
     let mut last = String::from("no addresses");
     let mut sock = None;
     for a in addrs {
-        match TcpStream::connect_timeout(&a, timeout) {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            last = format!("no connection within {} s", timeout.as_secs());
+            break;
+        }
+        match TcpStream::connect_timeout(&a, left) {
             Ok(s) => {
                 sock = Some(s);
                 break;
@@ -306,35 +388,26 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
         .map_err(|e| e.to_string())?;
     sock.set_write_timeout(Some(timeout))
         .map_err(|e| e.to_string())?;
+    // Per-read timeouts alone let a server that sends a byte at a time hold
+    // the request open indefinitely; the watchdog ends it at the deadline.
+    let _watchdog = watchdog(&sock, deadline)?;
+    let late = |e: String| {
+        if Instant::now() >= deadline {
+            format!("no complete response within {} s", timeout.as_secs())
+        } else {
+            e
+        }
+    };
     let conn = ClientConnection::new(cfg.clone(), name).map_err(|e| e.to_string())?;
     let mut tls = StreamOwned::new(conn, sock);
-    let host_header = if t.port == 443 {
-        t.host.clone()
-    } else {
-        format!("{}:{}", t.host, t.port)
-    };
     let req = format!(
-        "GET {} HTTP/1.1\r\nHost: {host_header}\r\nUser-Agent: {USER_AGENT}\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
-        t.path
+        "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: {USER_AGENT}\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
+        t.path,
+        host_header(t)
     );
-    tls.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
-    let mut raw = Vec::new();
-    let mut buf = [0u8; 16 * 1024];
-    loop {
-        match tls.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => {
-                raw.extend_from_slice(&buf[..n]);
-                if raw.len() > MAX_BODY {
-                    break;
-                }
-            }
-            // Many servers close without close_notify after `Connection: close`.
-            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => break,
-            Err(e) if raw.is_empty() => return Err(e.to_string()),
-            Err(_) => break,
-        }
-    }
+    tls.write_all(req.as_bytes())
+        .map_err(|e| late(e.to_string()))?;
+    let raw = read_response(&mut tls, MAX_BODY, deadline).map_err(late)?;
     let tls_info = TlsInfo {
         version: tls
             .conn
@@ -352,13 +425,31 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
             .map(|c| format!("{:?}", c.suite()))
             .unwrap_or_default(),
     };
-    let (status, headers, body) = parse_response(&raw)?;
+    let (status, headers, body) = parse_response(&raw).map_err(late)?;
     Ok(Response {
         status,
         headers,
         body,
         tls: tls_info,
     })
+}
+
+/// Where a `Location` header sends the next request, or `None` when the
+/// redirect leaves HTTPS (or is a form this client does not follow).
+fn redirect_target(current: &Target, location: &str) -> Option<Result<Target, String>> {
+    if location.starts_with("https://") {
+        Some(parse_url(location))
+    } else if location.starts_with("//") {
+        // Protocol-relative: another host, same scheme.
+        Some(parse_url(&format!("https:{location}")))
+    } else if location.starts_with('/') {
+        Some(Ok(Target {
+            path: request_target(location),
+            ..current.clone()
+        }))
+    } else {
+        None
+    }
 }
 
 /// GET with up to `MAX_REDIRECTS` HTTPS redirects. Returns the final
@@ -382,13 +473,10 @@ pub fn get(
             return Ok((r, chain));
         };
         chain.push(format!("{} -> {loc}", r.status));
-        t = if loc.starts_with("https://") {
-            parse_url(&loc)?
-        } else if loc.starts_with('/') {
-            Target { path: loc, ..t }
-        } else {
+        t = match redirect_target(&t, &loc) {
+            Some(next) => next?,
             // A downgrade to http:// or an odd relative form: stop here.
-            return Ok((r, chain));
+            None => return Ok((r, chain)),
         };
     }
     Err("too many redirects".into())
@@ -785,6 +873,128 @@ mod tests {
         assert!(parse_url("https://user:pw@example.com").is_err());
         assert!(parse_url("https://").is_err());
         assert!(parse_url("https://bad host/").is_err());
+    }
+
+    #[test]
+    fn request_targets_cannot_break_the_request_line() {
+        // Spaces, CR/LF and other bytes outside visible ASCII are
+        // percent-encoded; a fragment is never sent.
+        let t = parse_url("https://example.com/a b\r\nX-Injected: 1#frag").unwrap();
+        assert_eq!(t.path, "/a%20b%0D%0AX-Injected:%201");
+        assert_eq!(
+            parse_url("https://example.com/caf\u{e9}").unwrap().path,
+            "/caf%C3%A9"
+        );
+        assert_eq!(parse_url("https://example.com#top").unwrap().path, "/");
+        // Already-encoded and reserved characters pass through untouched.
+        let t = parse_url("https://example.com/a%20b?q=1&r=%2F").unwrap();
+        assert_eq!(t.path, "/a%20b?q=1&r=%2F");
+    }
+
+    #[test]
+    fn redirects_resolve_like_a_browser() {
+        let here = parse_url("https://example.com:8443/start").unwrap();
+        let go = |loc: &str| redirect_target(&here, loc).map(Result::unwrap);
+        // Same host, new path; a path with a space is encoded.
+        let t = go("/next page").unwrap();
+        assert_eq!(
+            (t.host.as_str(), t.port, t.path.as_str()),
+            ("example.com", 8443, "/next%20page")
+        );
+        // Protocol-relative: a new host over HTTPS, not a path on this one.
+        let t = go("//other.example/x").unwrap();
+        assert_eq!(
+            (t.host.as_str(), t.port, t.path.as_str()),
+            ("other.example", 443, "/x")
+        );
+        // Absolute HTTPS is followed; a downgrade or a bare relative form is not.
+        assert_eq!(go("https://third.example/").unwrap().host, "third.example");
+        assert!(go("http://example.com/").is_none());
+        assert!(go("relative/path").is_none());
+    }
+
+    /// Sends one byte per read, slowly, for longer than any test should take.
+    struct Trickle {
+        left: usize,
+    }
+
+    impl Read for Trickle {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if self.left == 0 || buf.is_empty() {
+                return Ok(0);
+            }
+            std::thread::sleep(Duration::from_millis(20));
+            self.left -= 1;
+            buf[0] = b'x';
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn a_trickling_server_cannot_outlast_the_deadline() {
+        // 500 bytes at 20 ms each is ten seconds; the deadline is 0.3 s.
+        let started = Instant::now();
+        let raw = read_response(
+            &mut Trickle { left: 500 },
+            MAX_BODY,
+            started + Duration::from_millis(300),
+        )
+        .unwrap();
+        let took = started.elapsed();
+        assert!(took < Duration::from_secs(2), "read for {took:?}");
+        assert!(!raw.is_empty() && raw.len() < 500);
+        // The cap still applies.
+        let raw = read_response(
+            &mut io::repeat(b'y'),
+            64 * 1024,
+            Instant::now() + Duration::from_secs(5),
+        )
+        .unwrap();
+        assert!(raw.len() > 64 * 1024 && raw.len() <= 80 * 1024);
+    }
+
+    #[test]
+    fn a_trickling_handshake_cannot_outlast_the_deadline() {
+        use std::net::TcpListener;
+        // A loopback "server" that announces a 16 KiB TLS record and then
+        // sends it a byte every 20 ms: each read finishes well inside any
+        // per-read timeout, so only an overall deadline ends the request
+        // (it used to take about five and a half minutes).
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
+        let port = listener.local_addr().expect("local address").port();
+        let server = thread::spawn(move || {
+            let Ok((mut s, _)) = listener.accept() else {
+                return;
+            };
+            let _ = s.write_all(&[0x16, 0x03, 0x03, 0x40, 0x00]);
+            for _ in 0..1000 {
+                thread::sleep(Duration::from_millis(20));
+                if s.write_all(&[0]).is_err() {
+                    break;
+                }
+            }
+        });
+        let cfg = client_config(Groups::Default).expect("client config");
+        let t = parse_url(&format!("https://127.0.0.1:{port}/")).expect("url");
+        let started = Instant::now();
+        let r = fetch_once(&cfg, &t, Duration::from_secs(1));
+        let took = started.elapsed();
+        assert!(took < Duration::from_secs(4), "request ran for {took:?}");
+        assert_eq!(r.err().as_deref(), Some("no complete response within 1 s"));
+        server.join().expect("server thread");
+    }
+
+    #[test]
+    fn host_header_brackets_ipv6() {
+        let t = |host: &str, port| Target {
+            host: host.into(),
+            port,
+            path: "/".into(),
+        };
+        assert_eq!(host_header(&t("example.com", 443)), "example.com");
+        assert_eq!(host_header(&t("example.com", 8443)), "example.com:8443");
+        assert_eq!(host_header(&t("2001:db8::1", 443)), "[2001:db8::1]");
+        assert_eq!(host_header(&t("2001:db8::1", 8443)), "[2001:db8::1]:8443");
     }
 
     #[test]
