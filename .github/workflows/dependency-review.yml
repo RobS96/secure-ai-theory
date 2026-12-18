@@ -20,5 +20,7 @@ jobs:
         with:
           fail-on-severity: moderate
           allow-licenses: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Zlib, BSL-1.0, OFL-1.1, Ubuntu-font-1.0, CDLA-Permissive-2.0, OpenSSL
-          # Never shipped: the rust-cache action (LGPL-3.0) runs on CI only.
-          allow-dependencies-licenses: pkg:githubactions/Swatinem/rust-cache
+          # Never shipped, CI only: the rust-cache action (LGPL-3.0), and two
+          # wheels of the schema validator (schema-requirements.txt): regex
+          # (Apache-2.0 AND CNRI-Python) and typing-extensions (PSF-2.0).
+          allow-dependencies-licenses: pkg:githubactions/Swatinem/rust-cache, pkg:pypi/regex, pkg:pypi/typing-extensions
