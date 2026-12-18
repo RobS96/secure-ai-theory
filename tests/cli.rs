@@ -273,6 +273,26 @@ fn scan_text_from_files_and_stdin() {
     assert!(r.stderr.contains("removed 3 invisible character(s)"));
 }
 
+// A file name is text from the system as well: the reports must not carry its
+// bidirectional controls to whoever reads them.
+#[test]
+fn scan_text_reports_escape_the_file_name() {
+    let dir = scratch("scan_text_reports_escape_the_file_name");
+    let file = dir.join("a\u{202E}txt.exe");
+    std::fs::write(&file, "pass\u{200B}word\n").expect("write");
+    let path = file.to_str().expect("utf-8 path");
+
+    let r = sait(&["scan-text", "--json", path], None);
+    assert_eq!(r.code, Some(1));
+    assert!(!r.stdout.contains('\u{202E}'), "{}", r.stdout);
+    let source = json(&r.stdout).at(&["source"]).as_str().to_owned();
+    assert!(source.ends_with("a\\u{202e}txt.exe"), "{source}");
+
+    let r = sait(&["scan-text", "--sarif", path], None);
+    assert_eq!(r.code, Some(1));
+    assert!(!r.stdout.contains('\u{202E}'), "{}", r.stdout);
+}
+
 #[test]
 fn scan_text_input_errors() {
     let dir = scratch("scan_text_input_errors");

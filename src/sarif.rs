@@ -10,11 +10,17 @@
 //! - `scan-text`: one rule per kind of invisible character, one result per
 //!   character with its file, line and column (in Unicode code points, as
 //!   `columnKind` says), and one per decoded hidden-text run.
+//! - Text from outside the program (a site's robots.txt or security.txt, a
+//!   decoded hidden-text run) is escaped as in the human report, because a
+//!   dashboard shows these messages to people. Every message also writes
+//!   `{` and `}` as `{{` and `}}` (SARIF 2.1.0 section 3.11.5), so a brace
+//!   never reads as a placeholder such as `{0}` with no argument behind it.
 //!
 //! Every document is checked against the official schema in CI.
 
 use crate::json::{Value, obj};
 use crate::model::{Finding, Status};
+use crate::report::sanitize;
 use crate::textscan::{Kind, Scan};
 
 /// The schema URL written into every document.
@@ -23,7 +29,10 @@ pub const SCHEMA: &str =
 
 const INFORMATION_URI: &str = "https://github.com/RobS96/secure-ai-theory";
 
+/// A message object. Its text must already be safe to display: braces are
+/// the only thing escaped here.
 fn text(s: impl Into<String>) -> Value {
+    let s = s.into().replace('{', "{{").replace('}', "}}");
     obj([("text", Value::str(s))])
 }
 
@@ -61,7 +70,7 @@ fn invocation(notes: &[String]) -> Value {
             .map(|n| {
                 obj([
                     ("level", Value::str("warning")),
-                    ("message", text(n.clone())),
+                    ("message", text(sanitize(n))),
                 ])
             })
             .collect();
@@ -110,10 +119,11 @@ pub fn findings(findings: &[Finding], notes: &[String]) -> String {
         .iter()
         .map(|f| {
             let (kind, level) = kind_and_level(f.outcome.status);
-            let mut message = f.outcome.summary.clone();
+            // Escaped part by part, so the line breaks between them stay.
+            let mut message = sanitize(&f.outcome.summary);
             for d in &f.outcome.details {
                 message.push_str("\n- ");
-                message.push_str(d);
+                message.push_str(&sanitize(d));
             }
             let index = rule_ids.iter().position(|id| *id == f.id).unwrap_or(0);
             let mut fields = vec![
@@ -289,7 +299,7 @@ pub fn text_scan(source: &str, scan: &Scan) -> String {
         text_result(
             HIDDEN_TEXT_RULE,
             TEXT_RULES.len(),
-            format!("hidden text: {}", h.text),
+            format!("hidden text: {}", sanitize(&h.text)),
             location(source, h.line, None),
         )
     }));
@@ -397,5 +407,52 @@ mod tests {
         );
         // A colon in a relative path's first segment would read as a scheme.
         assert_eq!(path_to_uri("c:d"), "c%3Ad");
+    }
+
+    // A site's robots.txt and security.txt, and a file given to scan-text,
+    // control these strings: a code-scanning dashboard shows them to people.
+    #[test]
+    fn messages_escape_untrusted_text_and_double_braces() {
+        let doc = findings(
+            &[finding(
+                "SAIT-A",
+                Outcome::warn("Content-Signal: a\u{202E}b").detail("Contact: x\u{1b}[31m {0}"),
+            )],
+            &["could not reach x: \u{2066}{1}".to_owned()],
+        );
+        for raw in ["\u{202E}", "\u{2066}", "\\u001b"] {
+            assert!(!doc.contains(raw), "{raw:?} reached the document:\n{doc}");
+        }
+        for needle in [
+            // Each part is escaped on its own, so the line breaks stay real.
+            r#""text": "Content-Signal: a\\u{{202e}}b\n- Contact: x\\u{{1b}}[31m {{0}}""#,
+            // SARIF 2.1.0 section 3.11.5: "{" and "}" are written "{{" and "}}"
+            // in every message, or "{1}" reads as a placeholder with no argument.
+            r#""text": "could not reach x: \\u{{2066}}{{1}}""#,
+        ] {
+            assert!(doc.contains(needle), "{needle} missing:\n{doc}");
+        }
+    }
+
+    #[test]
+    fn hidden_text_messages_double_braces() {
+        // Smuggled "{0}" and a smuggled BEL, which the decoder writes as \u{7}.
+        let smuggled: String = "{0}\u{7}"
+            .bytes()
+            .map(|b| char::from_u32(0xE0000 + u32::from(b)).unwrap_or('?'))
+            .collect();
+        let scan = textscan::scan(&format!("x{smuggled}"));
+        assert_eq!(scan.hidden.len(), 1);
+        let doc = text_scan("notes.txt", &scan);
+        let needle = r#""text": "hidden text: {{0}}\\u{{7}}""#;
+        assert!(doc.contains(needle), "{needle} missing:\n{doc}");
+    }
+
+    #[test]
+    fn fixed_texts_double_braces_too() {
+        assert_eq!(
+            text("a {0} b }").to_pretty(),
+            obj([("text", Value::str("a {{0}} b }}"))]).to_pretty()
+        );
     }
 }
