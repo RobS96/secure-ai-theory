@@ -36,7 +36,7 @@ pub struct Control {
     pub owasp_llm: &'static [&'static str],
     /// OWASP Top 10 for Agentic Applications 2026.
     pub owasp_asi: &'static [&'static str],
-    /// MITRE ATLAS techniques.
+    /// MITRE ATLAS techniques, as of ATLAS [`ATLAS_RELEASE`].
     pub atlas: &'static [&'static str],
     /// ETSI EN 304 223 V2.1.1 principles.
     pub etsi: &'static [&'static str],
@@ -47,7 +47,10 @@ pub struct Control {
 }
 
 /// Catalogue version (also the OSCAL `last-modified` date).
-pub const VERSION: &str = "2026.12.11";
+pub const VERSION: &str = "2026.12.18";
+/// The MITRE ATLAS data release the `atlas` mappings were checked against
+/// (<https://github.com/mitre-atlas/atlas-data/releases>).
+pub const ATLAS_RELEASE: &str = "2026.11";
 /// Fixed OSCAL catalogue UUID.
 pub const OSCAL_UUID: &str = "6f1d7c1e-5a0b-4c3e-9b8e-2d6a7f4c9a11";
 /// OSCAL version the export follows.
@@ -158,7 +161,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["MANAGE"],
         owasp_llm: &["LLM02:2026"],
         owasp_asi: &["ASI03"],
-        atlas: E,
+        atlas: &["AML.T0083"],
         etsi: &["P6"],
         other: E,
         checks: &["SAIT-CORE-05"],
@@ -233,7 +236,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["GOVERN", "MAP"],
         owasp_llm: &["LLM04:2026", "LLM05:2026"],
         owasp_asi: &["ASI04"],
-        atlas: &["AML.T0010", "AML.T0020"],
+        atlas: &["AML.T0010", "AML.T0020", "AML.T0110"],
         etsi: &["P7"],
         other: &["SLSA", "OpenSSF model signing"],
         checks: E,
@@ -410,7 +413,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["MEASURE", "MANAGE"],
         owasp_llm: &["LLM05:2026", "LLM09:2026"],
         owasp_asi: &["ASI06"],
-        atlas: &["AML.T0070", "AML.T0020"],
+        atlas: &["AML.T0070", "AML.T0020", "AML.T0080.000"],
         etsi: &["P5", "P8"],
         other: E,
         checks: E,
@@ -440,7 +443,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["MANAGE"],
         owasp_llm: &["LLM08:2026"],
         owasp_asi: E,
-        atlas: &["AML.T0056"],
+        atlas: &["AML.T0085.003"],
         etsi: &["P2"],
         other: E,
         checks: E,
@@ -769,7 +772,10 @@ pub fn to_oscal() -> String {
                 "metadata",
                 obj([
                     ("title", Value::str("Secure AI Theory control catalogue")),
-                    ("last-modified", Value::str("2026-12-11T00:00:00Z")),
+                    (
+                        "last-modified",
+                        Value::str(format!("{}T00:00:00Z", VERSION.replace('.', "-"))),
+                    ),
                     ("version", Value::str(VERSION)),
                     ("oscal-version", Value::str(OSCAL_VERSION)),
                 ]),
@@ -801,7 +807,7 @@ pub fn to_markdown() -> String {
         "Catalogue version {VERSION}: {} controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).\n\n",
         CONTROLS.len()
     ));
-    s.push_str("Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.0 · OWASP Top 10 for LLM Applications 2026 · OWASP Top 10 for Agentic Applications 2026 · MITRE ATLAS · ETSI EN 304 223 V2.1.1 principles · automated `sait` checks.\n");
+    s.push_str(&format!("Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.0 · OWASP Top 10 for LLM Applications 2026 · OWASP Top 10 for Agentic Applications 2026 · MITRE ATLAS (release {ATLAS_RELEASE}) · ETSI EN 304 223 V2.1.1 principles · automated `sait` checks.\n"));
     for layer in Layer::ALL {
         s.push_str(&format!("\n## {} ({})\n\n", layer.title(), layer.locale()));
         s.push_str("| ID | Control | 800-53 | CSF 2.0 | AI RMF | OWASP LLM | OWASP ASI | ATLAS | ETSI | Checks |\n");
@@ -924,6 +930,60 @@ mod tests {
                 assert!((1..=13).contains(&n), "{e}");
             }
         }
+    }
+
+    /// ATLAS renumbers techniques between releases (2026.10 moved "Extract
+    /// LLM System Prompt", AML.T0056, to AML.T0085.003), so a cited ID can
+    /// silently stop existing. Every ID cited must be on this list, and an ID
+    /// joins it only after it has been looked up in the release named by
+    /// `ATLAS_RELEASE` (its `ATLAS-<release>.yaml`).
+    #[test]
+    fn atlas_techniques_exist_in_the_named_release() {
+        let checked = [
+            ("AML.T0010", "Supply Chain Compromise"),
+            ("AML.T0020", "Training Data Poisoning"),
+            ("AML.T0029", "Denial of AI Service"),
+            ("AML.T0034", "Cost Harvesting"),
+            ("AML.T0040", "AI Model Inference API Access"),
+            ("AML.T0051", "LLM Prompt Injection"),
+            ("AML.T0054", "LLM Jailbreak"),
+            ("AML.T0068", "LLM Prompt Obfuscation"),
+            ("AML.T0070", "RAG Poisoning"),
+            ("AML.T0080.000", "AI Agent Context Poisoning: Memory"),
+            ("AML.T0083", "Credentials from AI Agent Configuration"),
+            (
+                "AML.T0085.003",
+                "Data from AI Services: System Instructions",
+            ),
+            ("AML.T0110", "AI Agent Tool Poisoning"),
+        ];
+        assert_eq!(ATLAS_RELEASE, "2026.11", "re-check every ID below first");
+        let mut cited = std::collections::BTreeSet::new();
+        for c in CONTROLS {
+            for t in c.atlas {
+                assert!(
+                    checked.iter().any(|(id, _)| id == t),
+                    "{}: {t} is not on the list checked against ATLAS {ATLAS_RELEASE}",
+                    c.id
+                );
+                cited.insert(*t);
+            }
+        }
+        for (id, name) in checked {
+            assert!(
+                cited.contains(id),
+                "{id} ({name}) is checked but no longer cited"
+            );
+        }
+    }
+
+    #[test]
+    fn oscal_last_modified_follows_the_version() {
+        let date = VERSION.replace('.', "-");
+        assert!(
+            to_oscal().contains(&format!("\"last-modified\": \"{date}T00:00:00Z\"")),
+            "OSCAL last-modified must be the catalogue version's date, {date}"
+        );
     }
 
     #[test]

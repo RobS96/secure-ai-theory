@@ -3,7 +3,7 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). The control catalogue has its own calendar
-version (`catalogue.rs`, currently `2026.12.11`).
+version (`catalogue.rs`, currently `2026.12.18`).
 
 ## [Unreleased]
 

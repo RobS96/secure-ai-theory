@@ -3,8 +3,8 @@
     "uuid": "6f1d7c1e-5a0b-4c3e-9b8e-2d6a7f4c9a11",
     "metadata": {
       "title": "Secure AI Theory control catalogue",
-      "last-modified": "2026-12-11T00:00:00Z",
-      "version": "2026.12.11",
+      "last-modified": "2026-12-18T00:00:00Z",
+      "version": "2026.12.18",
       "oscal-version": "1.1.3"
     },
     "groups": [
@@ -418,6 +418,11 @@
                 "value": "ASI03"
               },
               {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0083"
+              },
+              {
                 "name": "etsi-en-304-223",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "P6"
@@ -791,6 +796,11 @@
                 "name": "mitre-atlas",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "AML.T0020"
+              },
+              {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0110"
               },
               {
                 "name": "etsi-en-304-223",
@@ -1526,6 +1536,11 @@
                 "value": "AML.T0020"
               },
               {
+                "name": "mitre-atlas",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "AML.T0080.000"
+              },
+              {
                 "name": "etsi-en-304-223",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "P5"
@@ -1647,7 +1662,7 @@
               {
                 "name": "mitre-atlas",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
-                "value": "AML.T0056"
+                "value": "AML.T0085.003"
               },
               {
                 "name": "etsi-en-304-223",
