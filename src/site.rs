@@ -11,10 +11,8 @@
 //! example) the TLS findings describe the proxy, not the origin.
 
 use std::io::{self, Read, Write};
-use std::net::{Shutdown, TcpStream, ToSocketAddrs};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
-use std::sync::mpsc;
-use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use rustls::pki_types::ServerName;
@@ -322,19 +320,44 @@ pub fn parse_response(raw: &[u8]) -> Result<(u16, Headers, Vec<u8>), String> {
     Ok((status, headers, body))
 }
 
-/// Shut `sock` down at `deadline`, so no stage of a request (TLS handshake,
-/// writing, reading) can outlast it however slowly the server sends.
-/// Dropping the returned sender stops the watchdog early.
-fn watchdog(sock: &TcpStream, deadline: Instant) -> Result<mpsc::Sender<()>, String> {
-    let sock = sock.try_clone().map_err(|e| e.to_string())?;
-    let (stop, stopped) = mpsc::channel::<()>();
-    thread::spawn(move || {
-        let left = deadline.saturating_duration_since(Instant::now());
-        if let Err(mpsc::RecvTimeoutError::Timeout) = stopped.recv_timeout(left) {
-            let _ = sock.shutdown(Shutdown::Both);
+/// A socket whose every read and write ends by `deadline`: before each
+/// call the socket's own timeout is cut to the time left. No stage of a
+/// request (TLS handshake, writing, reading) can then outlast the deadline,
+/// however slowly the server sends, and nothing depends on how a platform
+/// treats a `shutdown` from another thread (on Windows it did not reliably
+/// end reads already under way).
+struct DeadlineStream {
+    sock: TcpStream,
+    deadline: Instant,
+}
+
+impl DeadlineStream {
+    fn arm(&self) -> io::Result<()> {
+        let left = self.deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, "deadline passed"));
         }
-    });
-    Ok(stop)
+        self.sock.set_read_timeout(Some(left))?;
+        self.sock.set_write_timeout(Some(left))
+    }
+}
+
+impl Read for DeadlineStream {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.arm()?;
+        self.sock.read(buf)
+    }
+}
+
+impl Write for DeadlineStream {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.arm()?;
+        self.sock.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.sock.flush()
+    }
 }
 
 /// Read a whole response: until the server closes, `cap` bytes arrive, or
@@ -383,14 +406,12 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
             Err(e) => last = format!("connect {a}: {e}"),
         }
     }
-    let sock = sock.ok_or(last)?;
-    sock.set_read_timeout(Some(timeout))
-        .map_err(|e| e.to_string())?;
-    sock.set_write_timeout(Some(timeout))
-        .map_err(|e| e.to_string())?;
-    // Per-read timeouts alone let a server that sends a byte at a time hold
-    // the request open indefinitely; the watchdog ends it at the deadline.
-    let _watchdog = watchdog(&sock, deadline)?;
+    // A fixed per-read timeout alone would let a server that sends a byte at
+    // a time hold the request open indefinitely.
+    let sock = DeadlineStream {
+        sock: sock.ok_or(last)?,
+        deadline,
+    };
     let late = |e: String| {
         if Instant::now() >= deadline {
             format!("no complete response within {} s", timeout.as_secs())
@@ -859,6 +880,7 @@ pub fn audit(url: &str, groups: Groups, timeout: Duration) -> Result<Vec<Finding
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::thread;
 
     #[test]
     fn url_parsing() {
