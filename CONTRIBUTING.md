@@ -87,3 +87,18 @@ cargo run --locked --bin sait -- controls --oscal > /tmp/oscal.json
 - CI must pass on macOS, Windows and Linux.
 - Add or update tests for behavior changes, and a line in `CHANGELOG.md` under
   "Unreleased".
+
+## Fuzzing
+
+`fuzz/` holds libFuzzer targets for the code that reads input an attacker controls: `text`
+(`scan-text`), `http` (a server's response), `url` (URLs and redirects) and `json` (strings
+written into reports). The invariants live in `src/fuzzing.rs`, and `cargo test` runs them
+over the seeds in `fuzz/seeds/`. CI fuzzes each target for a minute on every change and for
+fifteen minutes weekly (`.github/workflows/fuzz.yml`). To run one yourself (needs nightly
+Rust and `cargo install cargo-fuzz`):
+
+```sh
+cargo +nightly fuzz run --fuzz-dir fuzz text fuzz/seeds/text -- -max_total_time=60
+```
+
+A crash leaves its input in `fuzz/artifacts/`; add it to `fuzz/seeds/<target>/` with the fix.
