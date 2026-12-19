@@ -4,14 +4,14 @@ Read-only evidence: `sait check` (SAIT-CORE-01 to 06, SAIT-OVL-01/02, SAIT-UND-0
 
 | File | What it sets | Controls |
 |---|---|---|
-| `secure-ai-macos.mobileconfig` | Application firewall with stealth mode; automatic security responses, system data files and macOS updates; Gatekeeper; password immediately after the screen saver (10 minutes idle); third-party (external) AI integrations off on macOS 15.2 to 26.3 | SAI-C-04, SAI-C-05, SAI-C-06, SAI-C-07, SAI-O-04 |
-| `ddm/external-intelligence.settings.json` | Declarative replacement (macOS 26.4+) for the external-AI restriction: integrations and their sign-in off | SAI-O-04, SAI-C-12 |
-| `ddm/intelligence.settings.high.json` | High tier only: Writing Tools, Genmoji, Image Playground and Visual Intelligence summaries off; the Apple Intelligence Report stays on because it is a transparency record | SAI-C-09, SAI-O-11 |
+| `secure-ai-macos.mobileconfig` | Application firewall with stealth mode; automatic security responses, system data files and macOS updates; Gatekeeper; password immediately after the screen saver (10 minutes idle); third-party (external) AI integrations off (macOS 15.2 and later; deprecated in 26.4, not removed) | SAI-C-04, SAI-C-05, SAI-C-06, SAI-C-07, SAI-O-04 |
+| `ddm/external-intelligence.settings.json` | Declarative replacement (macOS 26.4+, supervised Macs) for the external-AI restriction: integrations and their sign-in off | SAI-O-04, SAI-C-12 |
+| `ddm/intelligence.settings.high.json` | High tier only (macOS 26.4+, supervised Macs): Writing Tools, Genmoji, Image Playground, Mail summaries and smart replies, Notes transcription summaries and Safari summaries off; the Apple Intelligence Report stays on because it is a transparency record | SAI-C-09, SAI-O-11 |
 
 ## Apple deprecated the profile keys in 26.4
 
 Apple's device-management schema (`apple/device-management`, `release` branch,
-read 2026-12-11) marks every Apple Intelligence key in
+re-read 2026-12-18) marks every Apple Intelligence key in
 `com.apple.applicationaccess` (`allowWritingTools`,
 `allowExternalIntelligenceIntegrations`, `allowGenmoji` and the rest) as
 deprecated in macOS and iOS 26.4. The replacements are the declarative
@@ -19,7 +19,23 @@ configurations `com.apple.configuration.intelligence.settings` and
 `com.apple.configuration.external-intelligence.settings`. Deploy the profile for
 devices before 26.4, and the declarations from `ddm/` through an MDM that supports
 declarative device management. An MDM without a declarative channel can only send
-the deprecated keys, and they will stop working in a later release.
+the deprecated keys. Apple has deprecated them but not removed them; expect them to stop
+working in a later release.
+
+Both declarations need a **supervised** Mac: Apple's schema lists `supervised` as their
+only allowed enrollment type. Automated Device Enrollment supervises a Mac; for any other
+Mac, check its supervision status in your MDM's device inventory. On an unsupervised Mac,
+only the profile keys apply.
+
+## Keys that need macOS 27
+
+Apple's schema adds keys in macOS 27.0 that the 26.4 declarations here leave out:
+`AllowVisualIntelligence` and `Apps.Calendar.AllowNaturalLanguageEditing` in
+`intelligence.settings`, and `AllowSiriAI` and `ForceReduceSensitiveContent` in
+`com.apple.configuration.siri.settings`. Apple does not document how a device on an
+earlier release treats a key it does not know, so send these in separate declarations
+to Macs on macOS 27 or later. The schema lists `AllowVisualIntelligenceSummary` as not
+available on macOS; this file set it until 2026-12-18.
 
 ## Deploying
 

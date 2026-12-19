@@ -7,6 +7,34 @@ version (`catalogue.rs`, currently `2026.12.18`).
 
 ## [Unreleased]
 
+### Added
+
+- A platform fact check dated 2026-12-18 (`docs/research/2026-12-18-platform-fact-check.md`):
+  the Apple, Windows and post-quantum facts re-checked against their sources.
+- The high-tier Apple Intelligence declarations for iOS and macOS also turn off Mail
+  summaries and smart replies, Notes transcription summaries and Safari summaries.
+- The iOS and macOS READMEs list the keys Apple added in 27.0 and say why the declarations
+  leave them out.
+- The Windows README lists the updates that add hybrid ML-KEM key exchange to Schannel and
+  the two ways to turn it on.
+- The post-quantum guide names the specification behind each hybrid (RFC 10024, RFC 10042,
+  RFC 9954), the status of FN-DSA and HQC-KEM, and the US federal deadlines in Executive
+  Orders 14306 and 14412 and OMB memorandum M-26-15.
+
+### Fixed
+
+- The macOS high-tier declaration set `AllowVisualIntelligenceSummary`, which Apple's schema
+  says is not available on macOS.
+- The post-quantum guide gave the 2024 draft of NIST IR 8547, which deprecated only 112-bit
+  algorithms in 2030. The final report deprecates every quantum-vulnerable public-key
+  algorithm after 2030.
+- The Apple READMEs said the external-AI restriction keys apply only up to 26.3; Apple
+  deprecated them in 26.4 but did not remove them. The macOS README and guide now say that
+  the declarations need a supervised Mac.
+- The Windows README, guide and `.reg` comments now say that the Click to Do and Settings
+  agent policies apply only to Windows Insider Preview builds, and that Microsoft no longer
+  recommends the legacy FIPS policy, which turns off Schannel's X25519 and ML-KEM groups.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

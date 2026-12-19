@@ -13,22 +13,47 @@ Secure Boot, FIPS policy, local model listeners, build number for post-quantum T
 - Windows AI policies: Microsoft Learn, *WindowsAI Policy CSP* (page updated
   2026-10-23). `AllowRecallEnablement = 0` removes the Recall component and deletes
   saved snapshots after a restart; `DisableAIDataAnalysis = 1` stops saving snapshots.
+  `DisableClickToDo` and `DisableSettingsAgent` apply only to Windows Insider Preview
+  builds for now, so on a released build they have no effect yet.
   `DisableSettingsAgent` and `SetDenyAppListForRecall` apply to Enterprise and
   Education only. `TurnOffWindowsCopilot` is deprecated and does not cover the new
   Copilot app, so it is left out; on Enterprise and Education, the CSP's
   `RemoveMicrosoftCopilotApp` uninstalls that app.
-- The CSP also lists preview policies for agent connectors (MCP)
-  (`AgentConnectorAccessPolicy`, `ConfigureAgentConnectors`). They apply only to
-  Insider builds, so they are not set here; review them when they reach general
-  availability (control SAI-O-10).
+- The CSP also lists policies for agent connectors (MCP)
+  (`AgentConnectorAccessPolicy`, `ConfigureAgentConnectors`). They are Insider-only too,
+  and the CSP page gives no registry value for them, so this file cannot set them. Set
+  them through Intune when you need them, after deciding which connectors to allow
+  (control SAI-O-10).
 
 ## Post-quantum TLS on Windows
 
-Hybrid ML-KEM in Schannel became generally available in 2026 on Windows 11 24H2 and
-Windows Server 2025 (build 26100 and later). It is **off by default**. Turn it on
-using Microsoft's current Schannel documentation; this repository does not guess
-the registry values. `sait check` reports the build as able to support it
-(SAIT-UND-05, INFO).
+Schannel can negotiate hybrid ML-KEM key exchange from these updates on, as Microsoft's
+*Windows TLS 1.3 and post-quantum crypto FAQ* (2026-09-14, updated 2026-09-28) lists them:
+
+| Windows | First update | Build |
+|---|---|---|
+| Windows 11 24H2 and 25H2 | KB5089573 | 26100.8524 and 26200.8524 |
+| Windows 11 26H1 | KB5095091 | 28000.2340 |
+| Windows Server 2025 | KB5099536 (2026-07-14) | 26100.33158 |
+
+The groups are **off by default** and work with TLS 1.3 only. To turn them on, put a
+hybrid group first in the curve order with one of these methods. Use only one, because
+Group Policy overrides the cmdlet:
+
+- from an elevated PowerShell: `Enable-TlsEccCurve -Name "X25519_MLKEM768" -Position 0`;
+- with Group Policy: Computer Configuration › Administrative Templates › Network ›
+  SSL Configuration Settings › ECC Curve Order (Microsoft Learn, *TLS Supported Groups in
+  Windows 11 versions 24H2, Windows Server 2025, and later*, updated 2026-12-17).
+
+`sait check` reads the build number (SAIT-UND-05, INFO).
+
+## FIPS mode
+
+`secure-ai-windows-fips-optional.reg` turns on the legacy FIPS algorithm policy.
+Microsoft Learn's *TLS Supported Groups* page (updated 2026-12-17) says this setting "is no
+longer recommended nor required to operate with FIPS approval", and lists the ML-KEM
+groups and X25519 as unavailable in that mode. Windows' validated cryptographic modules
+do not need the switch. Import the file only where a regulation or contract names it.
 
 ## Deploying
 

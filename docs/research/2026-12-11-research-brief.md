@@ -105,3 +105,7 @@ fonts, and the Okabe–Ito palette.
 
 Re-check the platform facts when macOS/iOS 27, a Windows feature update or a new AMAPI
 release ships, and at least every six months. Record the result in a new brief.
+
+Update: macOS and iOS 27 have shipped. The
+[2026-12-18 platform fact check](2026-12-18-platform-fact-check.md) re-checked the platform
+facts and corrects some of the claims here.
