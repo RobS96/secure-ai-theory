@@ -7,6 +7,59 @@ version (`catalogue.rs`, currently `2026.12.18`).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
+### Added
+
+- A platform fact check dated 2026-12-18 (`docs/research/2026-12-18-platform-fact-check.md`):
+  the Apple, Windows and post-quantum facts re-checked against their sources.
+- The high-tier Apple Intelligence declarations for iOS and macOS also turn off Mail
+  summaries and smart replies, Notes transcription summaries and Safari summaries.
+- The iOS and macOS READMEs list the keys Apple added in 27.0 and say why the declarations
+  leave them out.
+- The Windows README lists the updates that add hybrid ML-KEM key exchange to Schannel and
+  the two ways to turn it on.
+- The post-quantum guide names the specification behind each hybrid (RFC 10024, RFC 10042,
+  RFC 9954), the status of FN-DSA and HQC-KEM, and the US federal deadlines in Executive
+  Orders 14306 and 14412 and OMB memorandum M-26-15.
+- `GOVERNANCE.md` (roles, how changes are accepted, releases and versions, and what users
+  can rely on if the project stops) and `SUPPORT.md` (where to ask, what is supported,
+  what to expect). The README gains a "Status and support" section, and the issue chooser
+  links to `SUPPORT.md`.
+
+### Changed
+
+- `configs/agents/codex/config.toml` sets `approvals_reviewer = "user"`, so Codex asks you
+  rather than its automated reviewer.
+- On Windows, `sait check` (SAIT-UND-03) reports the legacy FIPS policy as INFO when it is
+  off (it was WARN): Microsoft no longer recommends it, and it turns off post-quantum TLS
+  in Schannel. When the policy is on, the PASS carries that note.
+
+### Fixed
+
+- The macOS high-tier declaration set `AllowVisualIntelligenceSummary`, which Apple's schema
+  says is not available on macOS.
+- The post-quantum guide gave the 2024 draft of NIST IR 8547, which deprecated only 112-bit
+  algorithms in 2030. The final report deprecates every quantum-vulnerable public-key
+  algorithm after 2030.
+- The Apple READMEs said the external-AI restriction keys apply only up to 26.3; Apple
+  deprecated them in 26.4 but did not remove them. The macOS README and guide now say that
+  the declarations need a supervised Mac.
+- The Windows README, guide and `.reg` comments now say that the Click to Do and Settings
+  agent policies apply only to Windows Insider Preview builds, and that Microsoft no longer
+  recommends the legacy FIPS policy, which turns off Schannel's X25519 and ML-KEM groups.
+- On Windows, `sait check` (SAIT-UND-05) told every build 26100 or later that Schannel
+  supports hybrid ML-KEM. It now reads the update revision and the edition, and WARNs when
+  the update that adds the groups is missing.
+
+### Security
+
+- `sait check` (SAIT-OVL-02) reported PASS for coding-agent settings that approve requests
+  without a person: Claude Code's `defaultMode = "auto"` and Codex's automated reviewer
+  (`approvals_reviewer = "auto_review"` or `"guardian_subagent"`). It now WARNs on them,
+  and reports INFO when `~/.codex/config.toml` leaves `approvals_reviewer` unset, because
+  eligible OpenAI sessions then use the automated reviewer.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

@@ -27,10 +27,11 @@ Some checks need an administrator prompt to read their setting and show SKIP wit
   existing snapshots there. Organizations can remove it with the `AllowRecallEnablement`
   policy in `configs/windows/secure-ai-windows.reg`.
 - **Click to Do, the Settings agent and Paint's generative features** have their own
-  policies in the same file. Microsoft marks some of them as preview; the README says
-  which.
+  policies in the same file. The Click to Do and Settings agent policies work only on
+  Windows Insider Preview builds for now; the README says so.
 - **FIPS mode** (`secure-ai-windows-fips-optional.reg`) belongs only where a regulation
-  requires it, because it breaks software that uses non-approved algorithms.
+  requires it. It breaks software that uses non-approved algorithms and turns off
+  post-quantum key exchange in Schannel, and Microsoft no longer recommends it.
 
 ## AI tools on your PC
 
@@ -44,7 +45,9 @@ Some checks need an administrator prompt to read their setting and show SKIP wit
 
 ## Post-quantum
 
-Windows is adding ML-KEM and ML-DSA to its cryptography platform. Check the configuration
-README for what your build supports. Current Edge and Chrome versions already negotiate
-`X25519MLKEM768` on their own. Windows' bundled OpenSSH lags upstream, so `sait check` may
-report a classical-only SSH key exchange.
+Windows' cryptography platform (CNG) has offered ML-KEM and ML-DSA since the November 2025
+updates. Schannel added hybrid ML-KEM key exchange for TLS 1.3 in 2026 updates; it is off
+by default, and the configuration README lists the updates and shows how to turn it on.
+Current Edge and Chrome versions already negotiate `X25519MLKEM768` on their own. Windows'
+bundled OpenSSH lags upstream, so `sait check` may report a classical-only SSH key
+exchange.

@@ -8,6 +8,7 @@ and documentation fixes are all welcome.
 - **Security issues** go through private reporting, never a public issue: see
   [SECURITY.md](SECURITY.md).
 - For anything larger than a small fix, open an issue first so we can agree on the approach.
+  [GOVERNANCE.md](GOVERNANCE.md) lists what counts as larger and how decisions are made.
 - By contributing you agree that your contribution is dual-licensed under MIT OR
   Apache-2.0, as set out in the [README](README.md#license), and you agree to follow the
   [code of conduct](CODE_OF_CONDUCT.md).

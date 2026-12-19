@@ -8,8 +8,8 @@ repository-code: "https://github.com/RobS96/secure-ai-theory"
 license:
   - MIT
   - Apache-2.0
-version: "0.1.0"
-date-released: "2026-12-18"
+version: "0.1.1"
+date-released: "2026-12-19"
 keywords:
   - AI security
   - post-quantum cryptography

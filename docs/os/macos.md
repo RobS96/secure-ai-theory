@@ -33,7 +33,7 @@ is handled under that provider's terms (SAI-O-04, SAI-C-12).
 
 Organizations should note that Apple deprecated the older restriction keys for these
 features in macOS 26.4. The supported way to manage them is now declarative device
-management; `configs/macos/ddm/` has the declarations.
+management; `configs/macos/ddm/` has the declarations, which need a supervised Mac.
 
 ## AI tools on your Mac
 

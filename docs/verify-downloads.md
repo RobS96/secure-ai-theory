@@ -17,11 +17,12 @@ be replaced.
 
 Download the archive for your system and the `SHA512SUMS` file into the same folder, then
 open a terminal there.
+The commands below name version 0.1.1; use the version you downloaded.
 
 **macOS**
 
 ```sh
-grep ' secure-ai-theory-v0.1.0-macos-universal.zip$' SHA512SUMS | shasum -a 512 -c -
+grep ' secure-ai-theory-v0.1.1-macos-universal.zip$' SHA512SUMS | shasum -a 512 -c -
 ```
 
 **Linux**
@@ -33,7 +34,7 @@ sha512sum -c --ignore-missing SHA512SUMS
 **Windows (PowerShell)**
 
 ```powershell
-$file = 'secure-ai-theory-v0.1.0-windows-x86_64.zip'
+$file = 'secure-ai-theory-v0.1.1-windows-x86_64.zip'
 $expected = (Select-String -Path SHA512SUMS -Pattern ([regex]::Escape($file))).Line.Split(' ')[0]
 (Get-FileHash $file -Algorithm SHA512).Hash.ToLower() -eq $expected
 ```
@@ -49,7 +50,7 @@ the same place. Step 2 proves where both came from.
 With the GitHub CLI installed:
 
 ```sh
-gh attestation verify secure-ai-theory-v0.1.0-macos-universal.zip --repo RobS96/secure-ai-theory
+gh attestation verify secure-ai-theory-v0.1.1-macos-universal.zip --repo RobS96/secure-ai-theory
 ```
 
 This checks the Sigstore signature, that the certificate was issued to this repository's
@@ -59,7 +60,7 @@ bundle is also attached to the release, so you can verify offline with
 
 ## 3. Optional: check the source
 
-Clone the repository and verify the release tag's signature (`git tag -v v0.1.0`), then
+Clone the repository and verify the release tag's signature (`git tag -v v0.1.1`), then
 compare the revision in `BUILD-INFO.txt` with the tag. To rebuild from source, follow
 `docs/usage.md`. Rust builds are not yet bit-for-bit reproducible, so compare behavior
 and the bill of materials rather than checksums.

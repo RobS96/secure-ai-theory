@@ -3,3 +3,6 @@ contact_links:
   - name: Report a security vulnerability (private)
     url: https://github.com/RobS96/secure-ai-theory/security/advisories/new
     about: Please report vulnerabilities privately, never in a public issue.
+  - name: Get help or ask a question
+    url: https://github.com/RobS96/secure-ai-theory/blob/main/SUPPORT.md
+    about: Where to look first, which template to use, and which versions are supported.

@@ -192,8 +192,17 @@ back. CI validates every file (`plutil`, JSON and TOML parsers, `sshd -t`, `ngin
 | Usage, building and releases | [docs/usage.md](docs/usage.md) · [verify a download](docs/verify-downloads.md) |
 | Accessibility | [docs/accessibility.md](docs/accessibility.md) |
 | Design decisions | [docs/adr/](docs/adr) |
-| Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) |
+| Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) · [2026-12-18 platform fact check](docs/research/2026-12-18-platform-fact-check.md) |
 | Roadmap | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| Governance and support | [GOVERNANCE.md](GOVERNANCE.md) · [SUPPORT.md](SUPPORT.md) |
+
+## Status and support
+
+The project has not reached 1.0. The catalogue, the checks and the app are ready to use,
+but a minor release may still change the JSON report, SARIF output or exit codes; the
+[CHANGELOG](CHANGELOG.md) says when one does. One maintainer reviews changes and publishes
+releases: [GOVERNANCE.md](GOVERNANCE.md) explains how decisions are made, and
+[SUPPORT.md](SUPPORT.md) says where to ask for help and which versions are supported.
 
 ## Security
 

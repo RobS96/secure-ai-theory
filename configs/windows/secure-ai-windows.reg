@@ -10,9 +10,11 @@ Windows Registry Editor Version 5.00
 "AllowRecallEnablement"=dword:00000000
 ; Never save screen snapshots for Recall.
 "DisableAIDataAnalysis"=dword:00000001
-; Turn off Click to Do (screen analysis).
+; Turn off Click to Do (screen analysis). Windows Insider Preview builds only
+; (WindowsAI CSP page, 2026-10-23).
 "DisableClickToDo"=dword:00000001
-; Turn off the agentic search in Settings (Enterprise/Education).
+; Turn off the agent in Settings (Enterprise/Education; Windows Insider Preview
+; builds only).
 "DisableSettingsAgent"=dword:00000001
 
 ; Paint's cloud image generation.
