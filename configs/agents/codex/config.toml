@@ -1,9 +1,14 @@
 # Secure AI Theory: OpenAI Codex CLI settings (~/.codex/config.toml).
 # `sait check` reads this file (SAIT-OVL-02): sandbox_mode = "danger-full-access"
-# fails and approval_policy = "never" warns.
+# fails; approval_policy = "never" and an automated approvals_reviewer warn.
 
 # Ask before anything outside the sandbox's permissions.
 approval_policy = "on-request"
+
+# Send those requests to you, not to Codex's automated reviewer. Eligible OpenAI
+# sessions otherwise default to "auto_review" (Codex configuration schema,
+# read 2026-12-18).
+approvals_reviewer = "user"
 
 # Write only inside the workspace; no network from commands the agent runs.
 sandbox_mode = "workspace-write"

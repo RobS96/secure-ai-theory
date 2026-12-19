@@ -45,7 +45,9 @@ Group Policy overrides the cmdlet:
   SSL Configuration Settings › ECC Curve Order (Microsoft Learn, *TLS Supported Groups in
   Windows 11 versions 24H2, Windows Server 2025, and later*, updated 2026-12-17).
 
-`sait check` reads the build number (SAIT-UND-05, INFO).
+`sait check` (SAIT-UND-05) reads the build, its update revision and the edition. It
+reports INFO when Schannel has the groups, which are still off by default, and WARN when
+the update that adds them is missing.
 
 ## FIPS mode
 
@@ -54,6 +56,8 @@ Microsoft Learn's *TLS Supported Groups* page (updated 2026-12-17) says this set
 longer recommended nor required to operate with FIPS approval", and lists the ML-KEM
 groups and X25519 as unavailable in that mode. Windows' validated cryptographic modules
 do not need the switch. Import the file only where a regulation or contract names it.
+`sait check` (SAIT-UND-03) reports the switch as PASS when it is on, with a note that it
+turns off post-quantum TLS, and as INFO when it is off.
 
 ## Deploying
 

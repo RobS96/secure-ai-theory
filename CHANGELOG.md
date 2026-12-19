@@ -21,6 +21,14 @@ version (`catalogue.rs`, currently `2026.12.18`).
   RFC 9954), the status of FN-DSA and HQC-KEM, and the US federal deadlines in Executive
   Orders 14306 and 14412 and OMB memorandum M-26-15.
 
+### Changed
+
+- `configs/agents/codex/config.toml` sets `approvals_reviewer = "user"`, so Codex asks you
+  rather than its automated reviewer.
+- On Windows, `sait check` (SAIT-UND-03) reports the legacy FIPS policy as INFO when it is
+  off (it was WARN): Microsoft no longer recommends it, and it turns off post-quantum TLS
+  in Schannel. When the policy is on, the PASS carries that note.
+
 ### Fixed
 
 - The macOS high-tier declaration set `AllowVisualIntelligenceSummary`, which Apple's schema
@@ -34,6 +42,17 @@ version (`catalogue.rs`, currently `2026.12.18`).
 - The Windows README, guide and `.reg` comments now say that the Click to Do and Settings
   agent policies apply only to Windows Insider Preview builds, and that Microsoft no longer
   recommends the legacy FIPS policy, which turns off Schannel's X25519 and ML-KEM groups.
+- On Windows, `sait check` (SAIT-UND-05) told every build 26100 or later that Schannel
+  supports hybrid ML-KEM. It now reads the update revision and the edition, and WARNs when
+  the update that adds the groups is missing.
+
+### Security
+
+- `sait check` (SAIT-OVL-02) reported PASS for coding-agent settings that approve requests
+  without a person: Claude Code's `defaultMode = "auto"` and Codex's automated reviewer
+  (`approvals_reviewer = "auto_review"` or `"guardian_subagent"`). It now WARNs on them,
+  and reports INFO when `~/.codex/config.toml` leaves `approvals_reviewer` unset, because
+  eligible OpenAI sessions then use the automated reviewer.
 
 ## [0.1.0] - 2026-12-18
 

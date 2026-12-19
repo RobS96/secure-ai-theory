@@ -132,7 +132,7 @@ pub static CHECKS: &[Check] = &[
         layer: Layer::Overlay,
         title: "AI agents keep human approval and sandboxing",
         controls: &["SAI-O-04", "SAI-C-09"],
-        remediation: "Do not run coding agents with approvals bypassed or with full-access sandboxes as a default; grant broader rights per task, inside a disposable VM or container.",
+        remediation: "Do not make bypassed approvals, full-access sandboxes or automated approval (Claude Code's auto mode, Codex's automated reviewer) the default; set approvals_reviewer = \"user\" for Codex, and grant broader rights per task, inside a disposable VM or container.",
         run: agent_approval_mode,
     },
     Check {
@@ -156,7 +156,7 @@ pub static CHECKS: &[Check] = &[
         layer: Layer::Underlay,
         title: "Validated cryptographic module / FIPS mode",
         controls: &["SAI-U-04"],
-        remediation: "Where FIPS 140-3 is required: enable the distribution's FIPS mode (Linux), the FIPS algorithm policy (Windows), or rely on Apple's validated corecrypto (macOS).",
+        remediation: "Where FIPS 140-3 is required: enable the distribution's FIPS mode (Linux); rely on Windows' validated CNG modules, and turn on the legacy FIPS algorithm policy only where a rule names it, because it turns off post-quantum TLS (Windows); or rely on Apple's validated corecrypto (macOS).",
         run: |_| platform::fips_mode(),
     },
     Check {
@@ -172,7 +172,7 @@ pub static CHECKS: &[Check] = &[
         layer: Layer::Underlay,
         title: "Operating-system TLS stack offers hybrid ML-KEM",
         controls: &["SAI-U-02"],
-        remediation: "macOS/iOS 26 offer X25519MLKEM768 by default; on Windows 11 24H2 / Server 2025 enable the hybrid ML-KEM groups in Schannel; on Linux see SAIT-UND-01.",
+        remediation: "macOS/iOS 26 offer X25519MLKEM768 by default; on Windows 11 24H2 / Server 2025 install the 2026 update that adds hybrid ML-KEM to Schannel, then turn the groups on (configs/windows/README.md); on Linux see SAIT-UND-01.",
         run: |_| platform::os_tls_pq(),
     },
 ];
@@ -415,6 +415,94 @@ fn model_servers(listeners: Result<Vec<Listener>, String>) -> Outcome {
     }
 }
 
+/// The value [`judge_agent_settings`] receives for a setting the user's file leaves out.
+pub const NOT_SET: &str = "(not set)";
+
+/// Judge Windows' legacy FIPS switch (`FipsAlgorithmPolicy\Enabled`).
+///
+/// Microsoft no longer recommends the switch: its validated CNG modules do not need
+/// it to operate with FIPS approval, and it turns off Schannel's hybrid ML-KEM
+/// groups and X25519 (Microsoft Learn, "TLS Supported Groups", updated 2026-12-17).
+/// So "off" is information, not a warning.
+#[must_use]
+pub fn judge_windows_fips(enabled: Option<u32>) -> Outcome {
+    match enabled {
+        Some(1) => Outcome::pass("the legacy FIPS algorithm policy is enabled").detail(
+            "it also turns off Schannel's hybrid ML-KEM key exchange and X25519 for TLS; \
+             Microsoft no longer recommends the switch, so keep it only where a regulation names it",
+        ),
+        Some(_) | None => Outcome::info("the legacy FIPS algorithm policy is off").detail(
+            "Windows' validated CNG modules operate with FIPS approval without it, and \
+             Microsoft no longer recommends it; it would turn off post-quantum TLS in Schannel",
+        ),
+    }
+}
+
+/// The first update that adds hybrid ML-KEM key exchange to Schannel, per build:
+/// (build, Windows Server, first update revision, update). From Microsoft's "Windows,
+/// TLS 1.3 and Post Quantum Crypto FAQ" (version 2.0, 2026-09-28). Windows Server 2025
+/// shares build 26100 with Windows 11 24H2 but numbers its update revisions separately.
+const SCHANNEL_MLKEM_UPDATES: &[(u32, bool, u32, &str)] = &[
+    (26100, false, 8524, "KB5089573"),
+    (26200, false, 8524, "KB5089573"),
+    (28000, false, 2340, "KB5095091"),
+    (26100, true, 33158, "KB5099536"),
+];
+
+/// Judge whether a Windows build has Schannel's hybrid ML-KEM groups: the build
+/// number, its update revision (`UBR`), and whether it is Windows Server (`None` when
+/// the installation type could not be read).
+#[must_use]
+pub fn judge_windows_tls_pq(
+    build: Option<u32>,
+    revision: Option<u32>,
+    server: Option<bool>,
+) -> Outcome {
+    const TURN_ON: &str = "the groups ship off by default; turn them on as configs/windows/README.md \
+                           shows, then check with `sait site` against a server you control";
+    let Some(b) = build else {
+        return Outcome::skip("could not read the Windows build number");
+    };
+    if b < 26100 {
+        return Outcome::warn(format!(
+            "build {b}: this Windows release has no ML-KEM in Schannel"
+        ));
+    }
+    let rows: Vec<&(u32, bool, u32, &str)> = SCHANNEL_MLKEM_UPDATES
+        .iter()
+        .filter(|row| row.0 == b && server.is_none_or(|s| s == row.1))
+        .collect();
+    let [row] = rows.as_slice() else {
+        if rows.is_empty() {
+            return Outcome::info(format!(
+                "build {b}: not in Microsoft's list of updates that add hybrid ML-KEM to Schannel"
+            ))
+            .detail(
+                "configs/windows/README.md lists those updates and shows how to turn the groups on",
+            );
+        }
+        return Outcome::info(format!(
+            "build {b}: whether Schannel has hybrid ML-KEM depends on the edition, which could not be read"
+        ))
+        .detail("Windows 11 has it from build 26100.8524 (KB5089573), Windows Server 2025 from 26100.33158 (KB5099536)");
+    };
+    let (first, update) = (row.2, row.3);
+    match revision {
+        Some(r) if r >= first => {
+            Outcome::info(format!("build {b}.{r}: Schannel has the hybrid ML-KEM groups ({update} or later)"))
+                .detail(TURN_ON)
+        }
+        Some(r) => Outcome::warn(format!(
+            "build {b}.{r}: Schannel gains hybrid ML-KEM with {update} (build {b}.{first})"
+        ))
+        .detail("install the latest cumulative update; the groups then ship off by default"),
+        None => Outcome::info(format!(
+            "build {b}: Schannel has hybrid ML-KEM from {update} (build {b}.{first}); the update revision could not be read"
+        ))
+        .detail(TURN_ON),
+    }
+}
+
 /// Judge agent settings: (file label, setting, value) triples.
 #[must_use]
 pub fn judge_agent_settings(found: &[(&str, &str, String)]) -> Outcome {
@@ -425,6 +513,12 @@ pub fn judge_agent_settings(found: &[(&str, &str, String)]) -> Outcome {
             ("defaultMode", "bypassPermissions") => Status::Fail,
             ("sandbox_mode", "danger-full-access") => Status::Fail,
             ("approval_policy", "never") => Status::Warn,
+            // Claude Code's auto mode, and Codex's automated reviewers, approve
+            // requests without a person.
+            ("defaultMode", "auto") => Status::Warn,
+            ("approvals_reviewer", "auto_review" | "guardian_subagent") => Status::Warn,
+            // Codex: eligible OpenAI sessions default to the automated reviewer.
+            ("approvals_reviewer", v) if v == NOT_SET => Status::Info,
             _ => Status::Pass,
         };
         worst = worst.max(s);
@@ -435,7 +529,10 @@ pub fn judge_agent_settings(found: &[(&str, &str, String)]) -> Outcome {
             "no agent approval or sandbox overrides in user settings".to_owned()
         }
         Status::Pass => "agents keep approvals and sandboxing".to_owned(),
-        Status::Warn => "an agent runs commands without asking".to_owned(),
+        Status::Info => "Codex may send approvals to its automated reviewer: \
+                         approvals_reviewer is not set"
+            .to_owned(),
+        Status::Warn => "an agent acts without asking a person".to_owned(),
         _ => "an agent runs with approvals bypassed or without a sandbox by default".to_owned(),
     };
     Outcome::new(worst, summary).details(lines)
@@ -457,6 +554,9 @@ fn agent_approval_mode(ctx: &Context) -> Outcome {
                 found.push(("~/.codex/config.toml", key, v));
             }
         }
+        let reviewer = parse::toml_top_level_string(&t, "approvals_reviewer")
+            .unwrap_or_else(|| NOT_SET.to_owned());
+        found.push(("~/.codex/config.toml", "approvals_reviewer", reviewer));
     }
     judge_agent_settings(&found)
 }
@@ -628,6 +728,157 @@ mod tests {
         std::fs::set_permissions(&settings, std::fs::Permissions::from_mode(0o600)).unwrap();
         assert_eq!(agent_config_permissions(&ctx).status, Status::Pass);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn agent_settings_flag_automated_approval() {
+        let s = |k: &'static str, v: &str| ("f", k, v.to_owned());
+        // Claude Code's auto mode approves tool calls with background checks, not a person.
+        assert_eq!(
+            judge_agent_settings(&[s("defaultMode", "auto")]).status,
+            Status::Warn
+        );
+        // Codex can route escalated approvals to an automated reviewer.
+        for v in ["auto_review", "guardian_subagent"] {
+            assert_eq!(
+                judge_agent_settings(&[s("approvals_reviewer", v)]).status,
+                Status::Warn,
+                "{v}"
+            );
+        }
+        assert_eq!(
+            judge_agent_settings(&[s("approvals_reviewer", "user")]).status,
+            Status::Pass
+        );
+        // Not set: eligible OpenAI sessions default to the automated reviewer.
+        let unset = judge_agent_settings(&[s("approvals_reviewer", NOT_SET)]);
+        assert_eq!(unset.status, Status::Info);
+        assert!(
+            unset.summary.contains("automated reviewer"),
+            "{}",
+            unset.summary
+        );
+        // Modes that ask, deny or only read stay PASS.
+        for m in ["default", "manual", "acceptEdits", "plan", "dontAsk"] {
+            assert_eq!(
+                judge_agent_settings(&[s("defaultMode", m)]).status,
+                Status::Pass,
+                "{m}"
+            );
+        }
+        // The worst setting decides.
+        assert_eq!(
+            judge_agent_settings(&[
+                s("approvals_reviewer", NOT_SET),
+                s("defaultMode", "bypassPermissions")
+            ])
+            .status,
+            Status::Fail
+        );
+    }
+
+    #[test]
+    fn codex_reviewer_in_a_fixture_home() {
+        let dir = std::env::temp_dir().join(format!("sait-test-codex-{}", std::process::id()));
+        let codex = dir.join(".codex");
+        std::fs::create_dir_all(&codex).unwrap();
+        let config = codex.join("config.toml");
+        let ctx = Context {
+            home: Some(dir.clone()),
+            env_names: vec![],
+        };
+        let base = "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n";
+        std::fs::write(
+            &config,
+            format!("{base}approvals_reviewer = \"auto_review\"\n"),
+        )
+        .unwrap();
+        assert_eq!(agent_approval_mode(&ctx).status, Status::Warn);
+        std::fs::write(&config, format!("{base}approvals_reviewer = \"user\"\n")).unwrap();
+        assert_eq!(agent_approval_mode(&ctx).status, Status::Pass);
+        std::fs::write(&config, base).unwrap();
+        let unset = agent_approval_mode(&ctx);
+        assert_eq!(unset.status, Status::Info);
+        assert!(
+            unset
+                .details
+                .iter()
+                .any(|d| d.contains("approvals_reviewer")),
+            "{:?}",
+            unset.details
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn windows_tls_pq_judgement() {
+        let j = judge_windows_tls_pq;
+        assert_eq!(j(None, None, None).status, Status::Skip);
+        // Windows 11 23H2 and Windows Server 2022 have no ML-KEM in Schannel.
+        assert_eq!(j(Some(22631), Some(6000), Some(false)).status, Status::Warn);
+        assert_eq!(j(Some(20348), Some(4000), Some(true)).status, Status::Warn);
+        // Windows 11 24H2 and 25H2: from KB5089573 (26100.8524 and 26200.8524).
+        for b in [26100, 26200] {
+            let has = j(Some(b), Some(8524), Some(false));
+            assert_eq!(has.status, Status::Info, "{b}");
+            assert!(has.summary.contains("KB5089573"), "{}", has.summary);
+            assert!(
+                has.details.iter().any(|d| d.contains("off by default")),
+                "{:?}",
+                has.details
+            );
+            let before = j(Some(b), Some(8523), Some(false));
+            assert_eq!(before.status, Status::Warn, "{b}");
+            assert!(
+                before.summary.contains(&format!("{b}.8524")),
+                "{}",
+                before.summary
+            );
+        }
+        // Windows 11 26H1: from KB5095091 (28000.2340).
+        assert_eq!(j(Some(28000), Some(2340), Some(false)).status, Status::Info);
+        assert_eq!(j(Some(28000), Some(2339), Some(false)).status, Status::Warn);
+        // Windows Server 2025 numbers its revisions separately: 26100.9000 is not enough.
+        assert_eq!(j(Some(26100), Some(9000), Some(true)).status, Status::Warn);
+        let server = j(Some(26100), Some(33158), Some(true));
+        assert_eq!(server.status, Status::Info);
+        assert!(server.summary.contains("KB5099536"), "{}", server.summary);
+        // Edition unknown on build 26100: say so rather than guess.
+        let unknown = j(Some(26100), Some(9000), None);
+        assert_eq!(unknown.status, Status::Info);
+        assert!(unknown.summary.contains("edition"), "{}", unknown.summary);
+        // Edition unknown is not ambiguous where only one edition is listed.
+        assert_eq!(j(Some(28000), Some(2000), None).status, Status::Warn);
+        // A build Microsoft's list does not cover, and an unreadable revision.
+        let other = j(Some(26300), Some(1), Some(false));
+        assert_eq!(other.status, Status::Info);
+        assert!(
+            other.summary.contains("not in Microsoft's list"),
+            "{}",
+            other.summary
+        );
+        let no_rev = j(Some(26100), None, Some(false));
+        assert_eq!(no_rev.status, Status::Info);
+        assert!(
+            no_rev.summary.contains("could not be read"),
+            "{}",
+            no_rev.summary
+        );
+    }
+
+    #[test]
+    fn windows_fips_judgement() {
+        // Microsoft no longer recommends the legacy switch, and it turns off
+        // Schannel's post-quantum groups: off is INFO, not WARN.
+        assert_eq!(judge_windows_fips(Some(0)).status, Status::Info);
+        assert_eq!(judge_windows_fips(None).status, Status::Info);
+        let on = judge_windows_fips(Some(1));
+        assert_eq!(on.status, Status::Pass);
+        assert!(
+            on.details.iter().any(|d| d.contains("ML-KEM")),
+            "{:?}",
+            on.details
+        );
     }
 
     #[test]

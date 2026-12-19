@@ -103,26 +103,19 @@ pub fn fips_mode() -> Outcome {
         "Enabled",
     )
     .and_then(|o| parse::reg_dword(&o, "Enabled"));
-    match v {
-        Some(1) => Outcome::pass("the FIPS algorithm policy is enabled"),
-        Some(_) | None => Outcome::warn("the FIPS algorithm policy is off")
-            .detail("required only where FIPS 140-3 validated cryptography is mandated; test application compatibility first"),
-    }
+    super::judge_windows_fips(v)
 }
 
 pub fn os_tls_pq() -> Outcome {
-    let build = reg_query(
-        "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
-        "CurrentBuild",
-    )
-    .and_then(|o| parse::reg_sz(&o, "CurrentBuild"))
-    .and_then(|b| b.trim().parse::<u32>().ok());
-    match build {
-        Some(b) if b >= 26100 => Outcome::info(format!(
-            "build {b}: Schannel supports hybrid ML-KEM groups (2026 updates) but ships them off by default"
-        ))
-        .detail("enable them per docs/os/windows.md and verify with `sait site` against a server you control"),
-        Some(b) => Outcome::warn(format!("build {b}: this Windows release has no ML-KEM in Schannel")),
-        None => Outcome::skip("could not read the Windows build number"),
-    }
+    const CURRENT_VERSION: &str = "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
+    let build = reg_query(CURRENT_VERSION, "CurrentBuild")
+        .and_then(|o| parse::reg_sz(&o, "CurrentBuild"))
+        .and_then(|b| b.trim().parse::<u32>().ok());
+    // The update revision: the part after the dot in a build such as 26100.8524.
+    let revision = reg_query(CURRENT_VERSION, "UBR").and_then(|o| parse::reg_dword(&o, "UBR"));
+    // "Client" on Windows 11; "Server" or "Server Core" on Windows Server.
+    let server = reg_query(CURRENT_VERSION, "InstallationType")
+        .and_then(|o| parse::reg_sz(&o, "InstallationType"))
+        .map(|v| v.starts_with("Server"));
+    super::judge_windows_tls_pq(build, revision, server)
 }

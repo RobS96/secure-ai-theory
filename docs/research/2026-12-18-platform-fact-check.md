@@ -6,8 +6,9 @@
   [2026-12-11 brief](2026-12-11-research-brief.md) and in the files that rely on them.
   This check came early because macOS 27 and iOS 27 have shipped and Microsoft has
   changed its post-quantum TLS and FIPS guidance.
-- Not re-checked here: Android, Cloudflare, the AI coding agents and the build-machine
-  handshake tests. Their facts keep the dates in the 2026-12-11 brief.
+- Not re-checked here: Android, Cloudflare, the coding-agent settings other than approval,
+  and the build-machine handshake tests. Their facts keep the dates in the 2026-12-11
+  brief.
 - Method:
   - Apple: every key in `configs/macos/ddm` and `configs/ios/ddm` was looked up in the
     schema files themselves (the `release` branch of `apple/device-management`), not on
@@ -28,6 +29,8 @@ Treat every fact here as true on the date above, and check it again before you r
 | `configs/windows/README.md`, `docs/os/windows.md` | Hybrid ML-KEM in Schannel became available "in 2026"; the repository did not say how to turn it on | Microsoft names the first update for each version (table below). The groups are off by default and work with TLS 1.3 only. |
 | `secure-ai-windows-fips-optional.reg`, `docs/os/windows.md` | Microsoft recommends the FIPS algorithm policy "only where it is required" | "The legacy FIPS mode setting is no longer recommended nor required to operate with FIPS approval." With it on, Schannel cannot use X25519 or any ML-KEM group. |
 | `docs/underlay/post-quantum.md` | 2030: "112-bit quantum-vulnerable algorithms deprecated" (NIST IR 8547) | That was the 2024 draft. The final IR 8547 (October 2026) deprecates every quantum-vulnerable public-key algorithm after 2030, whatever its key size, and disallows them after 2035. |
+| `sait check`, SAIT-UND-05 on Windows | Every build 26100 or later "supports hybrid ML-KEM groups" | Only from the updates in the table below. `sait` now reads the update revision and the edition, and WARNs when the update is missing. |
+| `sait check`, SAIT-UND-03 on Windows | WARN when the legacy FIPS policy is off | INFO: Microsoft no longer recommends the switch, and it turns off post-quantum TLS. PASS when it is on, with that note. |
 
 ## Additions
 
@@ -63,6 +66,22 @@ Treat every fact here as true on the date above, and check it again before you r
   establishment by December 31, 2030, and post-quantum signatures by December 31, 2031
   (Executive Order 14412 and OMB memorandum M-26-15). NSM-10's 2035 goal for national
   security systems is unchanged.
+
+## AI coding agents: who approves
+
+Both agents gained a way to approve requests without a person. `sait` treated neither as
+a finding before this check.
+
+| Agent | Setting | What the schema says | `sait` (SAIT-OVL-02) |
+|---|---|---|---|
+| Claude Code | `permissions.defaultMode = "auto"` | "auto-approves tool calls with background safety checks that verify actions align with your request" | WARN when the user file sets it. Project and local files cannot set it (since v2.1.257). |
+| Codex | `approvals_reviewer` | Routes escalated approval requests to `user`, or to `auto_review`, "a carefully prompted subagent". "Eligible OpenAI sessions default to `auto_review`." `guardian_subagent` is a legacy name for it. | WARN for `auto_review` or `guardian_subagent`; INFO when the setting is missing; PASS for `user`. `configs/agents/codex/config.toml` now sets `user`. |
+
+Sources: the Claude Code settings schema
+([json.schemastore.org/claude-code-settings.json](https://json.schemastore.org/claude-code-settings.json))
+and the Codex configuration schema
+([`codex-rs/core/config.schema.json`](https://github.com/openai/codex/blob/main/codex-rs/core/config.schema.json)),
+both read on 2026-12-18.
 
 ## Keys documented but not set
 
@@ -108,6 +127,7 @@ them, to send in separate declarations to devices on the release shown.
 | [NIST IR 8545](https://csrc.nist.gov/pubs/ir/8545/final), status report on the fourth round, which selected HQC | 2026-12-18 |
 | [RFC 9954](https://www.rfc-editor.org/rfc/rfc9954), [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024), [RFC 10042](https://www.rfc-editor.org/rfc/rfc10042); [draft-ietf-tls-mlkem](https://datatracker.ietf.org/doc/draft-ietf-tls-mlkem/) | 2026-12-18 |
 | Executive Orders 14306 and 14412; OMB memorandum M-26-15 | 2026-12-18 |
+| [Claude Code settings schema](https://json.schemastore.org/claude-code-settings.json); [Codex configuration schema](https://github.com/openai/codex/blob/main/codex-rs/core/config.schema.json) | 2026-12-18 |
 
 ## Next review
 
@@ -117,5 +137,5 @@ them, to send in separate declarations to devices on the release shown.
   reach released builds.
 - When NIST publishes the FN-DSA or HQC-KEM standard, or pure ML-KEM for TLS becomes an
   RFC.
-- At the latest by 2027-06-18, together with the Android, Cloudflare and agent facts that
-  this check left out.
+- At the latest by 2027-06-18, together with the Android, Cloudflare and other agent facts
+  that this check left out.
