@@ -1,6 +1,6 @@
 [package]
 name = "sait-gui"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 # eframe/egui 0.38 declare rust-version 1.95; the CI MSRV job checks this
 # crate on 1.95 and the CLI on 1.88.

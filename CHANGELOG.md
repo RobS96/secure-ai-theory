@@ -7,6 +7,8 @@ version (`catalogue.rs`, currently `2026.12.18`).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
 ### Added
 
 - A platform fact check dated 2026-12-18 (`docs/research/2026-12-18-platform-fact-check.md`):
