@@ -20,6 +20,10 @@ version (`catalogue.rs`, currently `2026.12.18`).
 - The post-quantum guide names the specification behind each hybrid (RFC 10024, RFC 10042,
   RFC 9954), the status of FN-DSA and HQC-KEM, and the US federal deadlines in Executive
   Orders 14306 and 14412 and OMB memorandum M-26-15.
+- `GOVERNANCE.md` (roles, how changes are accepted, releases and versions, and what users
+  can rely on if the project stops) and `SUPPORT.md` (where to ask, what is supported,
+  what to expect). The README gains a "Status and support" section, and the issue chooser
+  links to `SUPPORT.md`.
 
 ### Changed
 
