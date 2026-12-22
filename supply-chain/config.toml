@@ -149,8 +149,16 @@ criteria = "safe-to-deploy"
 version = "1.19.0"
 criteria = "safe-to-deploy"
 
+[[exemptions.aws-lc-rs]]
+version = "1.20.0"
+criteria = "safe-to-deploy"
+
 [[exemptions.aws-lc-sys]]
 version = "0.47.0"
+criteria = "safe-to-deploy"
+
+[[exemptions.aws-lc-sys]]
+version = "0.48.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.bindgen]]
@@ -883,6 +891,10 @@ criteria = "safe-to-deploy"
 
 [[exemptions.rustls]]
 version = "0.23.48"
+criteria = "safe-to-deploy"
+
+[[exemptions.rustls]]
+version = "0.23.49"
 criteria = "safe-to-deploy"
 
 [[exemptions.rustls-native-certs]]
