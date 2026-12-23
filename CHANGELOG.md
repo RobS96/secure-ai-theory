@@ -7,6 +7,13 @@ version (`catalogue.rs`, currently `2026.12.18`).
 
 ## [Unreleased]
 
+### Fixed
+
+- `sait check` on macOS 12 reported stealth mode as off when it was on, because it only
+  recognized the wording of later releases.
+- The macOS README said the OpenSSH client file works as it is; it needs OpenSSH 9.9 or
+  later.
+
 ## [0.1.1] - 2026-12-19
 
 ### Added

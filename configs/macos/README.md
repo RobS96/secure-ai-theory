@@ -59,4 +59,7 @@ available on macOS; this file set it until 2026-12-18.
 - **Post-quantum TLS**: macOS 26 offers X25519MLKEM768 by default in URLSession and
   Network.framework. Nothing to configure; SAIT-UND-05 confirms the version.
 - **OpenSSH**: macOS ships its own OpenSSH. For the client settings, see
-  `configs/linux/ssh_config.d/` (the same file works in `~/.ssh/config`).
+  `configs/linux/ssh_config.d/`. The file works in `~/.ssh/config` with OpenSSH 9.9 or
+  later (`ssh -V`). An older client rejects it and will not connect; there, remove
+  `mlkem768x25519-sha256` and `sntrup761x25519-sha512` from `KexAlgorithms` and keep
+  `sntrup761x25519-sha512@openssh.com`.

@@ -167,6 +167,20 @@ pub fn socketfilterfw(out: &str) -> Option<bool> {
     }
 }
 
+/// `socketfilterfw --getstealthmode`. macOS 12 prints "Stealth mode enabled";
+/// later releases print "Firewall stealth mode is on".
+#[must_use]
+pub fn socketfilterfw_stealth(out: &str) -> Option<bool> {
+    let o = out.to_ascii_lowercase();
+    if o.contains("disabled") || o.contains("is off") {
+        Some(false)
+    } else if o.contains("enabled") || o.contains("is on") {
+        Some(true)
+    } else {
+        None
+    }
+}
+
 /// `csrutil status`.
 #[must_use]
 pub fn csrutil(out: &str) -> Option<bool> {
@@ -469,6 +483,15 @@ tcp4       0      0  10.0.0.2.51515         17.1.1.1.443           ESTABLISHED\n
             socketfilterfw("Firewall is disabled. (State = 0)\n"),
             Some(false)
         );
+        for (out, expected) in [
+            ("Stealth mode enabled \n", Some(true)),
+            ("Stealth mode disabled \n", Some(false)),
+            ("Firewall stealth mode is on\n", Some(true)),
+            ("Firewall stealth mode is off\n", Some(false)),
+            ("unexpected\n", None),
+        ] {
+            assert_eq!(socketfilterfw_stealth(out), expected, "{out}");
+        }
         assert_eq!(
             csrutil("System Integrity Protection status: enabled.\n"),
             Some(true)
