@@ -51,7 +51,7 @@ pub fn firewall() -> Outcome {
         Ok(Some(true)) => {
             let stealth = tool(path, &["--getstealthmode"])
                 .ok()
-                .map(|o| o.to_ascii_lowercase().contains("is on"));
+                .and_then(|o| parse::socketfilterfw_stealth(&o));
             Outcome::pass("application firewall is on")
                 .detail(match stealth {
                     Some(true) => "stealth mode is on",
