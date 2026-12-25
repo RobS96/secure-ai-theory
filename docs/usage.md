@@ -58,8 +58,11 @@ answer.
 ### `sait scan-text`
 
 Finds characters people cannot see: Unicode tag characters (which can carry hidden
-instructions to an AI model), bidirectional controls, zero-width characters and long
-variation-selector runs. It decodes hidden tag text so you can read it.
+instructions to an AI model), bidirectional controls, zero-width characters, long
+variation-selector runs, and every other character that Unicode 17.0 lists as invisible. It
+decodes hidden tag text so you can read it. Invisible characters that the writing needs are
+left alone, such as a direction mark in Hebrew, a joiner in Sinhala, or the ones inside a
+family emoji.
 
 ```sh
 sait scan-text prompt.txt

@@ -7,25 +7,31 @@
 //! of variation selectors. This module finds them, decodes tag-character
 //! payloads so a reviewer can read what was hidden, and can strip them.
 //!
-//! Legitimate uses are left alone: emoji subdivision flags (a black flag
-//! followed by lowercase tag letters and CANCEL TAG), zero-width joiners
-//! inside emoji sequences, and a single variation selector after an emoji or
-//! symbol.
+//! It covers every character Unicode lists as invisible
+//! (Default_Ignorable_Code_Point, version 17.0) and a few more. Legitimate
+//! uses are left alone: emoji subdivision flags (a black flag followed by
+//! lowercase tag letters and CANCEL TAG), zero-width joiners inside emoji
+//! sequences and where an Indic or Arabic script needs one to draw a letter,
+//! direction marks in right-to-left text, Mongolian form selectors, and a
+//! single variation selector after an emoji or symbol.
 
 /// Why a character was flagged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Kind {
     /// U+E0000..U+E007F outside an emoji flag sequence.
     TagCharacter,
-    /// Bidirectional embedding, override or isolate controls.
+    /// Bidirectional embedding, override or isolate controls, and direction
+    /// marks outside right-to-left text.
     BidiControl,
-    /// Zero-width space, word joiner, misplaced byte-order mark, and the like.
+    /// Zero-width space, word joiner, soft hyphen, misplaced byte-order mark,
+    /// and the like.
     ZeroWidth,
     /// Variation selectors used to carry data rather than choose a glyph.
     VariationSelector,
     /// Characters that render as blank space (Hangul fillers, braille blank).
     InvisibleFiller,
-    /// Deprecated format characters (U+206A..U+206F) and other C1/format oddities.
+    /// Deprecated format characters (U+206A..U+206F), other format oddities,
+    /// and code points reserved for invisible characters.
     FormatControl,
 }
 
@@ -88,6 +94,7 @@ const CANCEL_TAG: char = '\u{E007F}';
 const ZWJ: char = '\u{200D}';
 const ZWNJ: char = '\u{200C}';
 const BOM: char = '\u{FEFF}';
+const MONGOLIAN_VOWEL_SEPARATOR: char = '\u{180E}';
 
 fn is_tag(c: char) -> bool {
     ('\u{E0000}'..='\u{E007F}').contains(&c)
@@ -109,6 +116,9 @@ fn is_pictographic(c: char) -> bool {
         || (0x2600..=0x27BF).contains(&u)
         || (0x2300..=0x23FF).contains(&u)
         || (0x2B00..=0x2BFF).contains(&u)
+        // Head shaking and nodding: a face, a joiner and one of these arrows.
+        || u == 0x2194
+        || u == 0x2195
         || u == 0x2640
         || u == 0x2642
         || u == 0x2695
@@ -116,16 +126,61 @@ fn is_pictographic(c: char) -> bool {
         || (0x1F3FB..=0x1F3FF).contains(&u)
 }
 
+/// Characters flagged wherever they stand.
 fn classify_simple(c: char) -> Option<Kind> {
     match c {
         '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' => Some(Kind::BidiControl),
-        '\u{200B}' | '\u{2060}' | '\u{180E}' | '\u{2061}'..='\u{2064}' => Some(Kind::ZeroWidth),
-        '\u{3164}' | '\u{115F}' | '\u{1160}' | '\u{FFA0}' | '\u{2800}' => {
-            Some(Kind::InvisibleFiller)
-        }
-        '\u{206A}'..='\u{206F}' | '\u{FFF9}'..='\u{FFFB}' => Some(Kind::FormatControl),
+        '\u{AD}' | '\u{34F}' | '\u{200B}' | '\u{2060}'..='\u{2065}' => Some(Kind::ZeroWidth),
+        '\u{115F}' | '\u{1160}' | '\u{17B4}' | '\u{17B5}' | '\u{2800}' | '\u{3164}'
+        | '\u{FFA0}' => Some(Kind::InvisibleFiller),
+        '\u{206A}'..='\u{206F}'
+        | '\u{FFF0}'..='\u{FFFB}'
+        | '\u{1BCA0}'..='\u{1BCA3}'
+        | '\u{1D173}'..='\u{1D17A}'
+        | '\u{E0080}'..='\u{E00FF}'
+        | '\u{E01F0}'..='\u{E0FFF}' => Some(Kind::FormatControl),
         _ => None,
     }
+}
+
+/// Left-to-right, right-to-left and Arabic letter marks: they put punctuation
+/// and numbers in the right place where the two directions meet.
+fn is_direction_mark(c: char) -> bool {
+    matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}')
+}
+
+/// A visible character of a right-to-left script.
+fn is_right_to_left(c: char) -> bool {
+    matches!(c as u32,
+        0x0590..=0x061B | 0x061D..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFC
+        | 0x10800..=0x10FFF | 0x1E800..=0x1EFFF)
+}
+
+/// For every character: does its line hold right-to-left text?
+fn right_to_left_lines(chars: &[char]) -> Vec<bool> {
+    let mut out = Vec::with_capacity(chars.len());
+    for line in chars.split_inclusive(|&c| c == '\n') {
+        let rtl = line.iter().any(|&c| is_right_to_left(c));
+        out.resize(out.len() + line.len(), rtl);
+    }
+    out
+}
+
+/// A joiner next to this character chooses how a letter is drawn: the vowel
+/// killers (viramas) of the Indic scripts, and the letters of Arabic.
+fn takes_joiner(c: char) -> bool {
+    matches!(c as u32,
+        0x094D | 0x09CD | 0x0A4D | 0x0ACD | 0x0B4D | 0x0BCD | 0x0C4D | 0x0CCD | 0x0D4D | 0x0DCA
+        | 0x0620..=0x064A | 0x066E..=0x06D3 | 0x06D5 | 0x06FA..=0x06FF
+        | 0x0750..=0x077F | 0x08A0..=0x08C9)
+}
+
+fn is_mongolian_letter(c: char) -> bool {
+    ('\u{1820}'..='\u{18AA}').contains(&c)
+}
+
+fn is_mongolian_selector(c: char) -> bool {
+    matches!(c, '\u{180B}'..='\u{180D}' | '\u{180F}')
 }
 
 /// Is the tag run starting at `start` (inclusive) a legitimate emoji
@@ -157,13 +212,16 @@ fn decode_tags(run: &[char]) -> String {
     s
 }
 
-/// Could this character be flagged? Context-dependent characters (ZWJ, ZWNJ,
-/// selectors, a BOM, tags) are judged by the visible text around them, so
-/// one invisible neighbour can never vouch for another.
-fn is_candidate(c: char) -> bool {
+/// Could this character be flagged? These are the characters a display shows
+/// nothing for. Context-dependent ones (ZWJ, ZWNJ, direction marks, selectors,
+/// a BOM, tags) are judged by the visible text around them, so one invisible
+/// neighbour can never vouch for another.
+pub(crate) fn is_candidate(c: char) -> bool {
     classify_simple(c).is_some()
-        || matches!(c, BOM | ZWJ | ZWNJ)
+        || matches!(c, BOM | ZWJ | ZWNJ | MONGOLIAN_VOWEL_SEPARATOR)
         || is_tag(c)
+        || is_direction_mark(c)
+        || is_mongolian_selector(c)
         || is_bmp_variation_selector(c)
         || is_supplementary_variation_selector(c)
 }
@@ -199,6 +257,7 @@ fn pass(chars: &[char]) -> PassResult {
     }
     let visible_before = |i: usize| before[i];
     let visible_after = |i: usize| after[i];
+    let on_rtl_line = right_to_left_lines(chars);
 
     let mut i = 0;
     while i < chars.len() {
@@ -223,10 +282,14 @@ fn pass(chars: &[char]) -> PassResult {
             // A byte-order mark is only legitimate as the very first character.
             (i != 0).then_some(Kind::ZeroWidth)
         } else if c == ZWJ {
-            // Legitimate between pictographs (family emoji etc.).
-            let ok = prev.is_some_and(|p| is_pictographic(p) || is_bmp_variation_selector(p))
+            // Legitimate between pictographs (family emoji etc.), and alone
+            // next to a letter that it shapes (the "Sri" of Sri Lanka).
+            let emoji = prev.is_some_and(|p| is_pictographic(p) || is_bmp_variation_selector(p))
                 && next.is_some_and(is_pictographic);
-            (!ok).then_some(Kind::ZeroWidth)
+            let shapes = prev != Some(ZWJ)
+                && next != Some(ZWJ)
+                && (prev.is_some_and(takes_joiner) || next.is_some_and(takes_joiner));
+            (!emoji && !shapes).then_some(Kind::ZeroWidth)
         } else if c == ZWNJ {
             // Legitimate, alone, in Persian and Indic scripts; a run of them,
             // or one between ASCII text, is a carrier.
@@ -234,6 +297,23 @@ fn pass(chars: &[char]) -> PassResult {
             let ascii_both = visible_before(i).is_some_and(|p| p.is_ascii())
                 && visible_after(i).is_some_and(|n| n.is_ascii());
             (run || ascii_both).then_some(Kind::ZeroWidth)
+        } else if is_direction_mark(c) {
+            // Legitimate, alone, on a line with right-to-left text, but not
+            // inside a word or number of ASCII characters.
+            let run = prev.is_some_and(is_direction_mark) || next.is_some_and(is_direction_mark);
+            let in_word = visible_before(i).is_some_and(|p| p.is_ascii_alphanumeric())
+                && visible_after(i).is_some_and(|n| n.is_ascii_alphanumeric());
+            (run || in_word || !on_rtl_line[i]).then_some(Kind::BidiControl)
+        } else if is_mongolian_selector(c) {
+            // Legitimate, alone, after a Mongolian letter.
+            let ok =
+                prev.is_some_and(is_mongolian_letter) && !next.is_some_and(is_mongolian_selector);
+            (!ok).then_some(Kind::VariationSelector)
+        } else if c == MONGOLIAN_VOWEL_SEPARATOR {
+            // Legitimate after a Mongolian letter or its selector.
+            let ok = prev.is_some_and(|p| is_mongolian_letter(p) || is_mongolian_selector(p))
+                && visible_before(i).is_some_and(is_mongolian_letter);
+            (!ok).then_some(Kind::ZeroWidth)
         } else if is_supplementary_variation_selector(c) {
             Some(Kind::VariationSelector)
         } else if is_bmp_variation_selector(c) {
@@ -344,6 +424,87 @@ mod tests {
         s.bytes()
             .map(|b| char::from_u32(0xE0000 + u32::from(b)).unwrap_or('?'))
             .collect()
+    }
+
+    /// Default_Ignorable_Code_Point in Unicode 17.0 (DerivedCoreProperties.txt):
+    /// every character a display shows nothing for.
+    const INVISIBLE: &[(u32, u32)] = &[
+        (0x00AD, 0x00AD),
+        (0x034F, 0x034F),
+        (0x061C, 0x061C),
+        (0x115F, 0x1160),
+        (0x17B4, 0x17B5),
+        (0x180B, 0x180F),
+        (0x200B, 0x200F),
+        (0x202A, 0x202E),
+        (0x2060, 0x206F),
+        (0x3164, 0x3164),
+        (0xFE00, 0xFE0F),
+        (0xFEFF, 0xFEFF),
+        (0xFFA0, 0xFFA0),
+        (0xFFF0, 0xFFF8),
+        (0x1BCA0, 0x1BCA3),
+        (0x1D173, 0x1D17A),
+        (0xE0000, 0xE0FFF),
+    ];
+
+    #[test]
+    fn every_invisible_character_between_letters_is_flagged() {
+        let all = INVISIBLE.iter().flat_map(|&(first, last)| first..=last);
+        assert_eq!(all.clone().count(), 4174, "the total Unicode gives");
+        let mut missed = Vec::new();
+        for c in all.filter_map(char::from_u32) {
+            let text = format!("a{c}b");
+            if scan(&text).hits.len() != 1 || strip(&text) != "ab" {
+                missed.push(format!("U+{:04X}", c as u32));
+            }
+        }
+        assert!(
+            missed.is_empty(),
+            "{} not flagged: {:?} …",
+            missed.len(),
+            &missed[..missed.len().min(20)]
+        );
+    }
+
+    #[test]
+    fn direction_marks_belong_to_right_to_left_text() {
+        // Hebrew with a mark that keeps the exclamation mark in its place, and
+        // an Arabic letter mark before a number.
+        assert!(scan("\u{05E9}\u{05DC}\u{05D5}\u{05DD}!\u{200F} OK\n").is_clean());
+        assert!(scan("\u{0633}\u{0639}\u{0631}\u{061C} 12-34").is_clean());
+        // Marks in a row carry data, and so does one inside a Latin word or on
+        // a line with nothing written from right to left.
+        assert_eq!(scan("\u{05D0}\u{200E}\u{200F}\u{05D1}").hits.len(), 2);
+        assert_eq!(scan("\u{05D0} pass\u{200E}word").hits.len(), 1);
+        assert_eq!(scan("\u{05D0}\nend.\u{200E}\n").hits.len(), 1);
+        assert_eq!(scan("a\u{200E}b").hits[0].kind, Kind::BidiControl);
+        // A mark does not make its own line right-to-left.
+        assert_eq!(scan("1.\u{061C} x").hits.len(), 1);
+    }
+
+    #[test]
+    fn joiners_that_shape_a_script_are_kept() {
+        for (what, text) in [
+            ("Sinhala, Sri", "\u{0DC1}\u{0DCA}\u{200D}\u{0DBB}\u{0DD3}"),
+            (
+                "Bengali, RAM",
+                "\u{09B0}\u{200D}\u{09CD}\u{09AF}\u{09BE}\u{09AE}",
+            ),
+            ("Marathi, eyelash ra", "\u{0930}\u{094D}\u{200D}\u{092F}"),
+            ("Persian, the solar year", "1405 \u{0647}\u{200D}.\u{0634}."),
+            (
+                "Mongolian, a form selector",
+                "\u{1828}\u{180B}\u{180E}\u{1820}",
+            ),
+            ("a head shaking", "\u{1F642}\u{200D}\u{2194}\u{FE0F}"),
+        ] {
+            assert!(scan(text).is_clean(), "{what}: {:?}", scan(text).hits);
+            assert_eq!(strip(text), text, "{what}");
+        }
+        // More than one in a row shapes nothing.
+        assert_eq!(scan("\u{0DCA}\u{200D}\u{200D}\u{0DBB}").hits.len(), 2);
+        assert_eq!(scan("\u{1828}\u{180B}\u{180C}").hits.len(), 2);
     }
 
     #[test]

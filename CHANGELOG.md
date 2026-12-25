@@ -18,6 +18,11 @@ version (`catalogue.rs`, currently `2026.12.18`).
 - `sait site` judged an interim response (103 Early Hints) as the page itself and reported
   its security headers as missing. It also looked at the first Content-Security-Policy
   only.
+- `sait scan-text` called text clean that hid soft hyphens, left-to-right or right-to-left
+  marks, or other invisible characters it did not know. It now knows every character that
+  Unicode 17.0 lists as invisible, and reports show them as codes.
+- `sait scan-text --strip` removed the joiners that Sinhala, Bengali, Marathi, Persian and
+  Mongolian need, and an arrow emoji's, so the text was drawn wrongly afterwards.
 - The documentation said that `sait site` contacts only the address you give it. It also
   follows HTTPS redirects, up to four per request, which can lead to another host.
 
