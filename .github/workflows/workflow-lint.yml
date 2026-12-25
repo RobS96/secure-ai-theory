@@ -58,8 +58,9 @@ jobs:
         run: '"$RUNNER_TEMP/tools/bin/zizmor" --persona regular --no-progress --format sarif .github/workflows > zizmor.sarif'
 
       - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        # A pull request from a fork has no write token; it still gets the gate below.
-        if: ${{ !github.event.pull_request.head.repo.fork }}
+        # A pull request from a fork has no write token, and a private repository no
+        # code scanning on this plan; both still get the gate below.
+        if: ${{ github.event.repository.visibility == 'public' && !github.event.pull_request.head.repo.fork }}
         with:
           sarif_file: zizmor.sarif
           category: zizmor

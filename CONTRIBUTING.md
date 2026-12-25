@@ -89,6 +89,12 @@ cargo run --locked --bin sait -- controls --oscal > /tmp/oscal.json
 - Add or update tests for behavior changes, and a line in `CHANGELOG.md` under
   "Unreleased".
 
+**While this repository is private,** CI tests a pull request on Linux and Windows only.
+Coverage, packaging and fuzzing run on request: `gh workflow run ci.yml --ref <branch>` (or
+`fuzz.yml`), and `ci.yml` takes `-f macos=true` for the macOS jobs. The top of
+`.github/workflows/ci.yml` says why. A release has to wait until the repository is public,
+because GitHub attests builds of private repositories only on its Enterprise plan.
+
 ## Fuzzing
 
 `fuzz/` holds libFuzzer targets for the code that reads input an attacker controls: `text`

@@ -1,0 +1,50 @@
+name: signed-commits
+# Detective stand-in for the "require signed commits" branch rule, which GitHub
+# only offers private repos on a paid plan. The enforcing control is the
+# pre-push hook on the Mac; this catches what never passes through it (the web
+# editor, an API or App push, another machine, `git push --no-verify`).
+# It cannot stop the push. It fails afterwards, and a failed run is what the
+# telemetry webhook turns into an alert.
+# Its own workflow, with no cancel-in-progress, so two quick pushes are each
+# checked. No actions, no checkout: only the API, with a read-only token.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verified:
+    name: Pushed commits are verified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every commit in this push carries a signature GitHub verifies
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          row='[.sha, (.commit.verification.verified | tostring), .commit.verification.reason] | @tsv'
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            # Branch created by this push: there is no earlier tip to compare with.
+            gh api "repos/$REPO/commits/$AFTER" --jq "$row" > commits.tsv
+          else
+            # Three dots: the commits reachable from AFTER and not from BEFORE,
+            # which is also the rewritten set after a force-push.
+            gh api --paginate "repos/$REPO/compare/$BEFORE...$AFTER?per_page=100" \
+              --jq ".commits[] | $row" > commits.tsv
+            # A push that only moves the branch back adds no commits; check the new tip.
+            if [ ! -s commits.tsv ]; then
+              gh api "repos/$REPO/commits/$AFTER" --jq "$row" > commits.tsv
+            fi
+          fi
+          sort -u -o commits.tsv commits.tsv
+          echo "checked $(wc -l < commits.tsv) commit(s)"
+          bad=$(awk -F '\t' '$2 != "true"' commits.tsv)
+          if [ -n "$bad" ]; then
+            echo "::error::commit(s) on ${GITHUB_REF_NAME} without a verified signature (sha, verified, reason):"
+            echo "$bad"
+            exit 1
+          fi

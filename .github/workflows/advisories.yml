@@ -18,6 +18,8 @@ permissions:
 jobs:
   advisories:
     name: cargo deny check advisories
+    # Private repository: on request only, see the top of ci.yml.
+    if: github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
