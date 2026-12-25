@@ -3,8 +3,8 @@ name: CI
 # While this repository is private, its jobs are paid from the $12 a month that
 # GitHub Free includes for all private repositories together: a Linux minute
 # costs $0.006, a Windows minute $0.010, a macOS minute $0.062. So then:
-#   - a pull request runs the tests on Linux and Windows and the small checks,
-#   - main runs the same without Windows,
+#   - a pull request and main run the tests on Linux and Windows and the small
+#     checks (main saves the build cache that makes the next pull request quick),
 #   - "Run workflow" adds coverage, packaging and the smoke tests, and the macOS
 #     jobs if its box is ticked,
 #   - a pushed tag runs everything.
@@ -49,7 +49,6 @@ jobs:
         # Private repository: see the top of this file.
         exclude:
           - os: ${{ github.event.repository.visibility != 'public' && !inputs.macos && github.ref_type != 'tag' && 'macos-26' || 'none' }}
-          - os: ${{ github.event.repository.visibility != 'public' && github.event_name == 'push' && github.ref_type != 'tag' && 'windows-2025' || 'none' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
