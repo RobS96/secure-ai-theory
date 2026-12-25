@@ -4,7 +4,7 @@
 
 # Control crosswalk
 
-Catalogue version 2026.12.18: 38 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
+Catalogue version 2026.12.25: 38 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
 
 Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.0 · OWASP Top 10 for LLM Applications 2026 · OWASP Top 10 for Agentic Applications 2026 · MITRE ATLAS (release 2026.11) · ETSI EN 304 223 V2.1.1 principles · automated `sait` checks.
 
@@ -57,7 +57,7 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 | SAI-U-06 | **Key management** — Generate, store and use long-term keys in hardware (Secure Enclave, TPM, HSM or security key), rotate them on schedule, and escrow recovery material under dual control. | SC-12, SC-12(1), SC-17 | PR.DS, PR.AA | — | — | — | — | P6 | — |
 | SAI-U-07 | **Integrity and provenance of artefacts** — Hash every released artefact with SHA-384 or stronger, sign it, attest its build provenance, and verify all three before use. | SI-7, SI-7(6), SR-4(3) | GV.SC, PR.DS | — | LLM04:2026 | ASI04 | AML.T0010 | P7 | — |
 | SAI-U-08 | **Privacy-preserving mathematics** — Apply differential privacy, aggregation or secure computation when training or evaluating on personal data, and document the privacy budget and its rationale. | PT-2, PT-3 | PR.DS | MEASURE | LLM02:2026 | — | — | P8 | — |
-| SAI-U-09 | **Randomness** — Draw every key, nonce and token from the operating system's or the validated module's deterministic random bit generator, never from a general-purpose generator. | SC-13 | PR.DS | — | — | — | — | — | SAIT-UND-04 |
+| SAI-U-09 | **Randomness** — Draw every key, nonce and token from the operating system's or the validated module's deterministic random bit generator, never from a general-purpose generator. | SC-13 | PR.DS | — | — | — | — | — | — |
 | SAI-U-10 | **TLS 1.3** — Serve and call AI endpoints over TLS 1.3, keeping TLS 1.2 only where a documented dependency still needs it. | SC-8, SC-8(1), SC-13 | PR.DS | — | — | — | — | P6 | SAIT-SITE-UND-01 |
 | SAI-U-11 | **Post-quantum migration timeline** — Plan the migration against the published dates: CNSA 2.0 for new national security system acquisitions from 1 January 2027, and deprecation of quantum-vulnerable public-key algorithms after 2030 with disallowance after 2035 (NIST IR 8547). | PM-9, SA-8 | GV.RM, ID.IM | GOVERN | — | — | — | — | — |
 

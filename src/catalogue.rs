@@ -47,7 +47,7 @@ pub struct Control {
 }
 
 /// Catalogue version (also the OSCAL `last-modified` date).
-pub const VERSION: &str = "2026.12.18";
+pub const VERSION: &str = "2026.12.25";
 /// The MITRE ATLAS data release the `atlas` mappings were checked against
 /// (<https://github.com/mitre-atlas/atlas-data/releases>).
 pub const ATLAS_RELEASE: &str = "2026.11";
@@ -612,7 +612,7 @@ pub static CONTROLS: &[Control] = &[
         atlas: E,
         etsi: E,
         other: &["NIST SP 800-90A Rev. 1", "NIST SP 800-90B"],
-        checks: &["SAIT-UND-04"],
+        checks: E,
     },
     Control {
         id: "SAI-U-10",
@@ -842,14 +842,6 @@ mod tests {
     use crate::checks::CHECKS;
     use crate::site::SITE_CHECKS;
 
-    fn all_check_ids() -> Vec<&'static str> {
-        CHECKS
-            .iter()
-            .map(|c| c.id)
-            .chain(SITE_CHECKS.iter().map(|c| c.id))
-            .collect()
-    }
-
     #[test]
     fn identifiers_are_unique_and_match_their_layer() {
         let mut ids: Vec<_> = CONTROLS.iter().map(|c| c.id).collect();
@@ -870,33 +862,30 @@ mod tests {
 
     #[test]
     fn checks_and_controls_point_at_each_other() {
-        let ids = all_check_ids();
+        // Every host and site check, with the controls it gives evidence for.
+        let checks: Vec<(&str, &[&str])> = CHECKS
+            .iter()
+            .map(|c| (c.id, c.controls))
+            .chain(SITE_CHECKS.iter().map(|c| (c.id, c.controls)))
+            .collect();
         for c in CONTROLS {
             for chk in c.checks {
-                assert!(ids.contains(chk), "{} names unknown check {chk}", c.id);
-            }
-        }
-        for chk in CHECKS {
-            for ctl in chk.controls {
+                let Some((_, controls)) = checks.iter().find(|(id, _)| id == chk) else {
+                    panic!("{} names unknown check {chk}", c.id);
+                };
                 assert!(
-                    find(ctl).is_some(),
-                    "{} names unknown control {ctl}",
-                    chk.id
+                    controls.contains(&c.id),
+                    "{} lists {chk}, which gives no evidence for it",
+                    c.id
                 );
             }
         }
-        for chk in SITE_CHECKS {
-            for ctl in chk.controls {
-                assert!(
-                    find(ctl).is_some(),
-                    "{} names unknown control {ctl}",
-                    chk.id
-                );
-                assert!(
-                    find(ctl).is_some_and(|c| c.checks.contains(&chk.id)),
-                    "{ctl} does not list {}",
-                    chk.id
-                );
+        for (id, controls) in &checks {
+            for ctl in *controls {
+                let Some(c) = find(ctl) else {
+                    panic!("{id} names unknown control {ctl}");
+                };
+                assert!(c.checks.contains(id), "{ctl} does not list {id}");
             }
         }
     }

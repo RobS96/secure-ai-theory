@@ -142,6 +142,18 @@ pub fn proc_net_tcp(content: &str) -> Vec<Listener> {
         .collect()
 }
 
+/// The device in `findmnt -no SOURCE /`. For a btrfs subvolume or a bind mount findmnt
+/// adds the directory in brackets (`/dev/mapper/luks-1[/root]`), which is not part of the
+/// device's name.
+#[must_use]
+pub fn findmnt_device(out: &str) -> &str {
+    let source = out.trim();
+    match source.split_once("[/") {
+        Some((device, directory)) if directory.ends_with(']') => device,
+        _ => source,
+    }
+}
+
 /// `fdesetup status`.
 #[must_use]
 pub fn fdesetup(out: &str) -> Option<bool> {
@@ -509,6 +521,22 @@ tcp4       0      0  10.0.0.2.51515         17.1.1.1.443           ESTABLISHED\n
             defaults_bool("The domain/default pair does not exist"),
             None
         );
+    }
+
+    #[test]
+    fn findmnt_names_the_root_device() {
+        assert_eq!(findmnt_device("/dev/nvme0n1p2\n"), "/dev/nvme0n1p2");
+        assert_eq!(findmnt_device("overlay\n"), "overlay");
+        // On btrfs, findmnt adds the subvolume in brackets: Fedora, then openSUSE.
+        assert_eq!(
+            findmnt_device("/dev/mapper/luks-6f1c2a[/root]\n"),
+            "/dev/mapper/luks-6f1c2a"
+        );
+        assert_eq!(
+            findmnt_device("/dev/mapper/cr_root[/@/.snapshots/1/snapshot]\n"),
+            "/dev/mapper/cr_root"
+        );
+        assert_eq!(findmnt_device("/dev/sda2[/@]\n"), "/dev/sda2");
     }
 
     #[test]

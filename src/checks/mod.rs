@@ -285,12 +285,82 @@ fn existing_configs(home: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// Who owns a file or folder, and its mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Access {
+    /// Permission bits, with the sticky bit.
+    pub mode: u32,
+    /// Owner.
+    pub uid: u32,
+    /// Group.
+    pub gid: u32,
+}
+
+impl Access {
+    /// The permission bits that other accounts can use. A group with the owner's own
+    /// number is the owner's private group, which most Linux distributions create for
+    /// every user: nobody else is in it, so its bits do not count.
+    #[must_use]
+    pub fn shared(self) -> u32 {
+        self.mode & if self.uid == self.gid { 0o007 } else { 0o077 }
+    }
+
+    /// Whether another account can put its own file in the place of one in this folder.
+    /// That takes write and search permission on the folder and none on the file; the
+    /// sticky bit prevents it.
+    #[must_use]
+    pub fn lets_others_replace(self) -> bool {
+        let s = self.shared();
+        self.mode & 0o1000 == 0 && (s & 0o030 == 0o030 || s & 0o003 == 0o003)
+    }
+
+    /// Whether another account can get to what is in this folder.
+    #[must_use]
+    pub fn lets_others_in(self) -> bool {
+        self.shared() & 0o011 != 0
+    }
+}
+
 #[cfg(unix)]
-fn mode_of(path: &Path) -> Option<u32> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(path)
-        .ok()
-        .map(|m| m.permissions().mode() & 0o777)
+fn access_of(path: &Path) -> Option<Access> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(path).ok().map(|m| Access {
+        mode: m.mode() & 0o1777,
+        uid: m.uid(),
+        gid: m.gid(),
+    })
+}
+
+/// The folders on the way to `file`, from the home directory down.
+#[cfg(unix)]
+fn folders_to<'a>(home: &Path, file: &'a Path) -> Vec<&'a Path> {
+    let mut up: Vec<&Path> = file
+        .ancestors()
+        .skip(1)
+        .take_while(|p| p.starts_with(home))
+        .collect();
+    up.reverse();
+    up
+}
+
+/// Judge the encryption of the root file system on Linux from `lsblk`'s TYPE column:
+/// `chain` lists the root device and every device it sits on, `all` every block device.
+/// `lsblk` prints nothing about a device it does not know, such as the host's disk seen
+/// from a container; that says nothing about encryption.
+#[must_use]
+pub fn judge_root_encryption(device: &str, chain: &str, all: &str) -> Outcome {
+    let crypt = |types: &str| types.lines().any(|t| t.trim() == "crypt");
+    if chain.trim().is_empty() {
+        Outcome::skip(format!("lsblk has no information about {device}"))
+    } else if crypt(chain) {
+        Outcome::pass(format!(
+            "root file system ({device}) is on a dm-crypt / LUKS device"
+        ))
+    } else if crypt(all) {
+        Outcome::warn("encrypted block devices exist, but the root file system is not on one")
+    } else {
+        Outcome::fail("no dm-crypt / LUKS encryption found for the root file system")
+    }
 }
 
 /// Judge one Unix permission mode for a file that may hold tokens and
@@ -319,12 +389,37 @@ fn agent_config_permissions(ctx: &Context) -> Outcome {
         let mut worst = Status::Pass;
         let mut lines = Vec::new();
         for f in &files {
+            let mut reachable = true;
+            for folder in folders_to(home, f) {
+                let Some(a) = access_of(folder) else {
+                    continue;
+                };
+                if reachable && a.lets_others_replace() {
+                    worst = Status::Fail;
+                    let shown = match folder.strip_prefix(home) {
+                        Ok(rel) if !rel.as_os_str().is_empty() => format!("~/{}", rel.display()),
+                        _ => "~".to_owned(),
+                    };
+                    let line = format!(
+                        "FAIL {shown} mode {:03o}: others can replace the files in this folder",
+                        a.mode
+                    );
+                    if !lines.contains(&line) {
+                        lines.push(line);
+                    }
+                }
+                reachable &= a.lets_others_in();
+            }
             let rel = f.strip_prefix(home).unwrap_or(f).display().to_string();
-            match mode_of(f) {
-                Some(m) => {
-                    let s = judge_mode(m);
+            match access_of(f) {
+                Some(a) => {
+                    let (s, note) = if reachable {
+                        (judge_mode(a.shared()), "")
+                    } else {
+                        (Status::Pass, ", in a private folder")
+                    };
                     worst = worst.max(s);
-                    lines.push(format!("{} ~/{rel} mode {m:03o}", s.as_str()));
+                    lines.push(format!("{} ~/{rel} mode {:03o}{note}", s.as_str(), a.mode));
                 }
                 None => lines.push(format!("SKIP ~/{rel} (unreadable metadata)")),
             }
@@ -335,7 +430,7 @@ fn agent_config_permissions(ctx: &Context) -> Outcome {
                 files.len()
             ),
             Status::Warn => "agent configuration readable by other local users".to_owned(),
-            _ => "agent configuration writable by other local users".to_owned(),
+            _ => "other local users can change agent configuration".to_owned(),
         };
         Outcome::new(worst, summary).details(lines)
     }
@@ -658,6 +753,26 @@ mod tests {
     }
 
     #[test]
+    fn root_encryption_judgement() {
+        let j = |chain, all| judge_root_encryption("/dev/x", chain, all).status;
+        // LUKS on a partition, then LVM on LUKS.
+        assert_eq!(
+            j("crypt\npart\ndisk\n", "disk\npart\ncrypt\n"),
+            Status::Pass
+        );
+        assert_eq!(
+            j("lvm\ncrypt\npart\ndisk\n", "disk\npart\ncrypt\nlvm\n"),
+            Status::Pass
+        );
+        assert_eq!(j("part\ndisk\n", "disk\npart\npart\ncrypt\n"), Status::Warn);
+        assert_eq!(j("part\ndisk\n", "disk\npart\n"), Status::Fail);
+        // `lsblk` prints nothing about a device it does not know, as in a container that
+        // shows the host's disk: no evidence either way.
+        assert_eq!(j("", "disk\npart\ncrypt\n"), Status::Skip);
+        assert_eq!(j("", ""), Status::Skip);
+    }
+
+    #[test]
     fn listener_judgement() {
         let l = |port, scope| Listener {
             addr: "x".into(),
@@ -718,7 +833,10 @@ mod tests {
             r#"{"permissions":{"defaultMode":"bypassPermissions"}}"#,
         )
         .unwrap();
-        std::fs::set_permissions(&settings, std::fs::Permissions::from_mode(0o644)).unwrap();
+        // The folders' modes count too, so they must not depend on the umask.
+        for (path, mode) in [(&dir, 0o755), (&claude, 0o755), (&settings, 0o644)] {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
         let ctx = Context {
             home: Some(dir.clone()),
             env_names: vec![],
@@ -728,6 +846,65 @@ mod tests {
         std::fs::set_permissions(&settings, std::fs::Permissions::from_mode(0o600)).unwrap();
         assert_eq!(agent_config_permissions(&ctx).status, Status::Pass);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The folders on the way decide who gets to a file, not only the file's own mode.
+    #[cfg(unix)]
+    #[test]
+    fn folders_decide_who_reaches_an_agent_file() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let home = std::env::temp_dir().join(format!("sait-test-folders-{}", std::process::id()));
+        let claude = home.join(".claude");
+        std::fs::create_dir_all(&claude).unwrap();
+        let settings = claude.join("settings.json");
+        std::fs::write(&settings, "{}").unwrap();
+        let ctx = Context {
+            home: Some(home.clone()),
+            env_names: vec![],
+        };
+        let set = |path: &Path, mode| {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        let check = |home_mode, folder_mode, file_mode| {
+            set(&home, home_mode);
+            set(&claude, folder_mode);
+            set(&settings, file_mode);
+            agent_config_permissions(&ctx)
+        };
+
+        assert_eq!(check(0o755, 0o755, 0o600).status, Status::Pass);
+        // Whoever may write to a folder can put another file in the place of this one.
+        let open = check(0o755, 0o777, 0o600);
+        assert_eq!(open.status, Status::Fail);
+        assert!(
+            open.details
+                .iter()
+                .any(|d| d.contains("~/.claude ") && d.contains("777")),
+            "{:?}",
+            open.details
+        );
+        let open_home = check(0o777, 0o755, 0o600);
+        assert_eq!(open_home.status, Status::Fail);
+        assert!(
+            open_home.details.iter().any(|d| d.contains("~ ")),
+            "{:?}",
+            open_home.details
+        );
+        // The sticky bit keeps other accounts away from files that are not theirs.
+        assert_eq!(check(0o755, 0o1777, 0o600).status, Status::Pass);
+        // Nobody else gets past a private folder, so the modes behind it do not matter.
+        assert_eq!(check(0o700, 0o755, 0o644).status, Status::Pass);
+        assert_eq!(check(0o755, 0o700, 0o666).status, Status::Pass);
+        assert_eq!(check(0o700, 0o777, 0o600).status, Status::Pass);
+        // The group counts, unless it is the owner's private one (same number as the
+        // owner), which most Linux distributions create for every user.
+        let owner = std::fs::metadata(&claude).unwrap();
+        let shared_group = owner.uid() != owner.gid();
+        assert_eq!(
+            check(0o755, 0o775, 0o600).status == Status::Fail,
+            shared_group
+        );
+        std::fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]

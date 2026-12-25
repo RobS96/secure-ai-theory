@@ -3,7 +3,7 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). The control catalogue has its own calendar
-version (`catalogue.rs`, currently `2026.12.18`).
+version (`catalogue.rs`, currently `2026.12.25`).
 
 ## [Unreleased]
 
@@ -25,6 +25,20 @@ version (`catalogue.rs`, currently `2026.12.18`).
   Mongolian need, and an arrow emoji's, so the text was drawn wrongly afterwards.
 - The documentation said that `sait site` contacts only the address you give it. It also
   follows HTTPS redirects, up to four per request, which can lead to another host.
+- `sait check` (SAIT-CORE-01) did not see the encryption under a btrfs root file system, as
+  Fedora and openSUSE set it up, and reported WARN. When `lsblk` does not know the root
+  device, as can happen in a container, it now reports SKIP rather than FAIL.
+- `sait check` (SAIT-CORE-06) failed on files that only the user's private group can write
+  to, which is how Ubuntu creates them, and warned about files in a folder that nobody else
+  can open.
+- The catalogue listed the CNSA 2.0 self-test (SAIT-UND-04) as evidence for SAI-U-09,
+  randomness, which it does not test. The catalogue is now version `2026.12.25`.
+
+### Security
+
+- `sait check` (SAIT-CORE-06) passed an agent's configuration file when other accounts could
+  write to its folder, and so put another file in its place. It now checks every folder from
+  the home directory down.
 
 ## [0.1.1] - 2026-12-19
 

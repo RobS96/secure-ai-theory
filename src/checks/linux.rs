@@ -21,27 +21,17 @@ pub fn disk_encryption() -> Outcome {
     let Some(source) = tool("findmnt", &["-no", "SOURCE", "/"]) else {
         return Outcome::skip("findmnt is not available");
     };
-    let source = source.trim().to_owned();
-    if !source.starts_with("/dev/") {
+    let device = parse::findmnt_device(&source);
+    if !device.starts_with("/dev/") {
         return Outcome::skip(format!(
-            "root file system is {source}: a container or unusual layout"
+            "root file system is {device}: a container or unusual layout"
         ));
     }
-    let Some(chain) = tool("lsblk", &["-rno", "TYPE", "-s", &source]) else {
+    let Some(chain) = tool("lsblk", &["-rno", "TYPE", "-s", device]) else {
         return Outcome::skip("lsblk is not available");
     };
-    if chain.lines().any(|l| l.trim() == "crypt") {
-        return Outcome::pass(format!(
-            "root file system ({source}) is on a dm-crypt / LUKS device"
-        ));
-    }
-    let any = tool("lsblk", &["-rno", "TYPE"])
-        .is_some_and(|all| all.lines().any(|l| l.trim() == "crypt"));
-    if any {
-        Outcome::warn("encrypted block devices exist, but the root file system is not on one")
-    } else {
-        Outcome::fail("no dm-crypt / LUKS encryption found for the root file system")
-    }
+    let all = tool("lsblk", &["-rno", "TYPE"]).unwrap_or_default();
+    super::judge_root_encryption(device, &chain, &all)
 }
 
 fn systemctl(verb: &str, unit: &str) -> Option<String> {
