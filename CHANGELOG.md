@@ -13,6 +13,13 @@ version (`catalogue.rs`, currently `2026.12.18`).
   recognized the wording of later releases.
 - The macOS README said the OpenSSH client file works as it is; it needs OpenSSH 9.9 or
   later.
+- `sait site` refused an IPv6 address without a port (`https://[2001:db8::1]/`) and an
+  upper-case `HTTPS://`, also in a redirect.
+- `sait site` judged an interim response (103 Early Hints) as the page itself and reported
+  its security headers as missing. It also looked at the first Content-Security-Policy
+  only.
+- The documentation said that `sait site` contacts only the address you give it. It also
+  follows HTTPS redirects, up to four per request, which can lead to another host.
 
 ## [0.1.1] - 2026-12-19
 

@@ -33,7 +33,8 @@ COMMANDS:
     check      Audit this host against the core, overlay and underlay checks.
     site       Audit a public web property: AI-crawler preferences, security.txt,
                browser security headers, edge, TLS 1.3 and hybrid post-quantum
-               key exchange. Three GET requests; no cookies or credentials.
+               key exchange. Three GET requests, HTTPS redirects followed; no
+               cookies or credentials.
     scan-text  Find invisible characters (Unicode tags, bidi controls, zero-width,
                variation-selector runs) and decode hidden tag-character text.
     self-test  Known-answer and round-trip tests of ML-KEM-1024, ML-DSA-87,
@@ -49,7 +50,8 @@ EXIT CODES:
     2  usage or input error    101  internal error (a bug: please report it)
 
 sait never changes settings, never reads secret values, and never sends data
-anywhere except the three requests `sait site` makes to the URL you give it.
+anywhere except the three requests `sait site` makes to the URL you give it
+(and to where that site redirects them).
 ";
 
 /// Largest input `scan-text` reads.

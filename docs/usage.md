@@ -37,7 +37,8 @@ sandboxes hide FileVault and firewall state, and the check reports SKIP rather t
 ### `sait site`
 
 Audits a public web property with three GET requests (no cookies, no credentials): the
-page, `/robots.txt` and `/.well-known/security.txt`.
+page, `/robots.txt` and `/.well-known/security.txt`. Each follows up to four HTTPS
+redirects, to another host too.
 
 ```sh
 sait site https://example.org
