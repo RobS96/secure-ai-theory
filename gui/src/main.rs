@@ -1122,7 +1122,7 @@ impl App {
             ui.label(t);
             ui.add(
                 egui::TextEdit::singleline(&mut self.verify.expected)
-                    .hint_text("paste the line from SHA256SUMS or SHA512SUMS")
+                    .hint_text("paste the line from SHA256SUMS or SHA512SUMS, or the whole list")
                     .desired_width(360.0),
             );
         });

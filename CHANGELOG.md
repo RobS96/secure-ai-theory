@@ -31,6 +31,9 @@ version (`catalogue.rs`, currently `2026.12.25`).
 - `sait check` (SAIT-CORE-06) failed on files that only the user's private group can write
   to, which is how Ubuntu creates them, and warned about files in a folder that nobody else
   can open.
+- The desktop app's "Verify a download" page compared a file with the first checksum in a
+  pasted list only, so it reported a good download as "does NOT match" when the whole of
+  SHA256SUMS was pasted.
 - The catalogue listed the CNSA 2.0 self-test (SAIT-UND-04) as evidence for SAI-U-09,
   randomness, which it does not test. The catalogue is now version `2026.12.25`.
 
