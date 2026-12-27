@@ -4,6 +4,7 @@
 //! exchange).
 //!
 //! Three `GET` requests (`/`, `/robots.txt`, `/.well-known/security.txt`),
+//! each followed through at most four HTTPS redirects, to another host too;
 //! no cookies, no credentials, no request bodies. TLS is rustls on AWS-LC,
 //! verified against the operating system's trust store.
 //!
@@ -11,7 +12,7 @@
 //! example) the TLS findings describe the proxy, not the origin.
 
 use std::io::{self, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{Ipv6Addr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -124,15 +125,20 @@ pub struct Target {
     pub path: String,
 }
 
+/// What follows `https://`, if that is the scheme of `url`. Schemes are
+/// case-insensitive (RFC 3986 section 3.1).
+fn after_https(url: &str) -> Option<&str> {
+    let (scheme, rest) = url.split_at_checked("https://".len())?;
+    scheme.eq_ignore_ascii_case("https://").then_some(rest)
+}
+
 /// Parse an `https://host[:port][/path]` URL. Plain HTTP is refused: the
 /// point of the audit includes the TLS layer.
 ///
 /// # Errors
 /// A message for anything that is not a usable HTTPS URL.
 pub fn parse_url(url: &str) -> Result<Target, String> {
-    let rest = url
-        .strip_prefix("https://")
-        .ok_or_else(|| "only https:// URLs are audited".to_owned())?;
+    let rest = after_https(url).ok_or_else(|| "only https:// URLs are audited".to_owned())?;
     let (authority, path) = match rest.find(['/', '?', '#']) {
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, "/"),
@@ -140,13 +146,19 @@ pub fn parse_url(url: &str) -> Result<Target, String> {
     if authority.is_empty() || authority.contains('@') {
         return Err("URL needs a host and must not carry credentials".into());
     }
-    let (host, port) = match authority.rsplit_once(':') {
-        Some((h, p)) if !h.contains(']') || h.ends_with(']') => {
-            (h, p.parse::<u16>().map_err(|_| format!("bad port {p}"))?)
-        }
-        _ => (authority, 443),
+    // An IPv6 address stands in brackets, so its colons are not a port's.
+    let (host, after) = match authority.strip_prefix('[') {
+        Some(rest) => match rest.split_once(']') {
+            Some((h, after)) if h.parse::<Ipv6Addr>().is_ok() => (h, after),
+            _ => return Err(format!("{authority:?} is not an IPv6 address in brackets")),
+        },
+        None => authority.split_at(authority.find(':').unwrap_or(authority.len())),
     };
-    let host = host.trim_start_matches('[').trim_end_matches(']');
+    let port = match after.strip_prefix(':') {
+        Some(p) => p.parse::<u16>().map_err(|_| format!("bad port {p}"))?,
+        None if after.is_empty() => 443,
+        None => return Err(format!("{after:?} after the address is not a port")),
+    };
     if host.is_empty()
         || !host
             .chars()
@@ -284,11 +296,29 @@ pub fn dechunk(mut body: &[u8]) -> Vec<u8> {
 /// Response header fields, names lower-cased, in arrival order.
 pub type Headers = Vec<(String, String)>;
 
-/// Split raw HTTP/1.x response bytes into status, headers and body.
+/// Split raw HTTP/1.x response bytes into status, headers and body. Interim
+/// responses (100 Continue, 103 Early Hints) come before the answer and are
+/// skipped (RFC 9110 section 15.2); 101 ends the HTTP conversation instead.
 ///
 /// # Errors
 /// When the bytes are not an HTTP response.
 pub fn parse_response(raw: &[u8]) -> Result<(u16, Headers, Vec<u8>), String> {
+    let (mut status, mut headers, mut rest) = parse_head(raw)?;
+    while (100..200).contains(&status) && status != 101 {
+        (status, headers, rest) = parse_head(rest)?;
+    }
+    let body = if header(&headers, "transfer-encoding")
+        .is_some_and(|v| v.to_ascii_lowercase().contains("chunked"))
+    {
+        dechunk(rest)
+    } else {
+        rest.to_vec()
+    };
+    Ok((status, headers, body))
+}
+
+/// One status line with its header fields, and the bytes after them.
+fn parse_head(raw: &[u8]) -> Result<(u16, Headers, &[u8]), String> {
     let split = raw
         .windows(4)
         .position(|w| w == b"\r\n\r\n")
@@ -305,19 +335,13 @@ pub fn parse_response(raw: &[u8]) -> Result<(u16, Headers, Vec<u8>), String> {
         .next()
         .and_then(|s| s.parse::<u16>().ok())
         .ok_or_else(|| format!("bad status line {status_line:?}"))?;
-    let headers: Vec<(String, String)> = lines
+    let headers = lines
         .filter_map(|l| {
             let (k, v) = l.split_once(':')?;
             Some((k.trim().to_ascii_lowercase(), v.trim().to_owned()))
         })
         .collect();
-    let mut body = raw[split + 4..].to_vec();
-    if header(&headers, "transfer-encoding")
-        .is_some_and(|v| v.to_ascii_lowercase().contains("chunked"))
-    {
-        body = dechunk(&body);
-    }
-    Ok((status, headers, body))
+    Ok((status, headers, &raw[split + 4..]))
 }
 
 /// A socket whose every read and write ends by `deadline`: before each
@@ -458,7 +482,7 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
 /// Where a `Location` header sends the next request, or `None` when the
 /// redirect leaves HTTPS (or is a form this client does not follow).
 pub(crate) fn redirect_target(current: &Target, location: &str) -> Option<Result<Target, String>> {
-    if location.starts_with("https://") {
+    if after_https(location).is_some() {
         Some(parse_url(location))
     } else if location.starts_with("//") {
         // Protocol-relative: another host, same scheme.
@@ -688,15 +712,19 @@ pub fn analyze_headers(headers: &[(String, String)]) -> Outcome {
             None => note(Status::Warn, "HSTS without a max-age".into()),
         },
     }
-    let csp = header(headers, "content-security-policy");
-    match csp {
-        Some(v) if v.to_ascii_lowercase().contains("frame-ancestors") => {
+    // Every policy that was sent applies, not only the first.
+    let limits_framing = |(k, v): &(String, String)| {
+        k.eq_ignore_ascii_case("content-security-policy")
+            .then(|| v.to_ascii_lowercase().contains("frame-ancestors"))
+    };
+    match headers.iter().filter_map(limits_framing).max() {
+        Some(true) => {
             note(
                 Status::Pass,
                 "Content-Security-Policy with frame-ancestors".into(),
             );
         }
-        Some(_) => {
+        Some(false) => {
             if header(headers, "x-frame-options").is_some() {
                 note(
                     Status::Pass,
@@ -898,6 +926,26 @@ mod tests {
     }
 
     #[test]
+    fn ipv6_addresses_and_scheme_case() {
+        let at = |url: &str| parse_url(url).map(|t| (t.host, t.port, t.path));
+        let ok = |host: &str, port, path: &str| Ok((host.to_owned(), port, path.to_owned()));
+        assert_eq!(at("https://[2001:DB8::1]/x"), ok("2001:db8::1", 443, "/x"));
+        assert_eq!(at("https://[::1]:8443"), ok("::1", 8443, "/"));
+        // Without brackets, the end of the address would pass for a port.
+        for bad in [
+            "https://2001:db8::1/",
+            "https://[2001:db8::1",
+            "https://[2001:db8::1]8443/",
+            "https://[example.com]/",
+            "https://[]/",
+        ] {
+            assert!(parse_url(bad).is_err(), "{bad}");
+        }
+        // Scheme names are case-insensitive (RFC 3986 section 3.1).
+        assert_eq!(at("HTTPS://example.com/"), ok("example.com", 443, "/"));
+    }
+
+    #[test]
     fn request_targets_cannot_break_the_request_line() {
         // Spaces, CR/LF and other bytes outside visible ASCII are
         // percent-encoded; a fragment is never sent.
@@ -933,6 +981,7 @@ mod tests {
         );
         // Absolute HTTPS is followed; a downgrade or a bare relative form is not.
         assert_eq!(go("https://third.example/").unwrap().host, "third.example");
+        assert_eq!(go("HTTPS://Third.Example/").unwrap().host, "third.example");
         assert!(go("http://example.com/").is_none());
         assert!(go("relative/path").is_none());
     }
@@ -1035,6 +1084,20 @@ mod tests {
     }
 
     #[test]
+    fn interim_responses_are_not_the_answer() {
+        // RFC 9110 section 15.2: any number of 1xx responses may come first.
+        let raw = b"HTTP/1.1 100 Continue\r\n\r\n\
+            HTTP/1.1 103 Early Hints\r\nLink: </s.css>; rel=preload\r\n\r\n\
+            HTTP/1.1 200 OK\r\nStrict-Transport-Security: max-age=63072000\r\n\r\nhello";
+        let (status, headers, body) = parse_response(raw).unwrap();
+        assert_eq!((status, body.as_slice()), (200, &b"hello"[..]));
+        assert!(header(&headers, "strict-transport-security").is_some());
+        assert_eq!(header(&headers, "link"), None);
+        // Interim responses alone are no answer.
+        assert!(parse_response(b"HTTP/1.1 100 Continue\r\n\r\n").is_err());
+    }
+
+    #[test]
     fn robots_preferences() {
         let body = "User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /\n\nContent-Usage: train-ai=n, search=y\n# Content-Signal: ai-train=no\n";
         let o = analyze_robots(200, body);
@@ -1094,6 +1157,10 @@ mod tests {
             ("permissions-policy", "camera=()"),
         ]);
         assert_eq!(analyze_headers(&good).status, Status::Pass);
+        // A browser applies every policy it is sent, not only the first.
+        let mut two = h(&[("content-security-policy", "upgrade-insecure-requests")]);
+        two.extend(good.clone());
+        assert_eq!(analyze_headers(&two).status, Status::Pass);
         let short = h(&[("strict-transport-security", "max-age=300")]);
         assert_eq!(analyze_headers(&short).status, Status::Warn);
         assert_eq!(analyze_headers(&[]).status, Status::Fail);

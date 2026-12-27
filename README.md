@@ -122,7 +122,8 @@ in [docs/usage.md](docs/usage.md#exit-codes-json-and-sarif).
 
 `sait` is read-only. It never changes a setting, never reads a secret value (it reports
 only that a variable or file exists, and its permissions), and sends nothing anywhere
-except the three requests `sait site` makes to the address you give it.
+except the three requests `sait site` makes to the address you give it, and to where that
+site redirects them.
 
 ## What it checks
 

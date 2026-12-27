@@ -75,23 +75,27 @@ pub fn hash_file(path: &Path) -> io::Result<Sums> {
     hash_reader(File::open(path)?)
 }
 
-/// Find the checksum in a pasted line: bare hex, `sha256sum` format
-/// (`<hex>  name`) or BSD format (`SHA256 (name) = <hex>`).
-pub fn published_checksum(input: &str) -> Option<String> {
+/// Find the checksums in pasted text: bare hex, lines in `sha256sum` format
+/// (`<hex>  name`) or in BSD format (`SHA256 (name) = <hex>`), or a whole list of them.
+fn published_checksums(input: &str) -> impl Iterator<Item = &str> {
     input
         .split(|c: char| !c.is_ascii_hexdigit())
-        .find(|t| t.len() == 64 || t.len() == 128)
-        .map(str::to_ascii_lowercase)
+        .filter(|t| t.len() == 64 || t.len() == 128)
 }
 
-/// Compare a pasted checksum with computed sums.
+/// Compare pasted checksums with computed sums: one of them has to match.
 pub fn compare(sums: &Sums, input: &str) -> Match {
-    match published_checksum(input) {
-        None => Match::NotAChecksum,
-        Some(h) if h == sums.sha256 => Match::Sha256,
-        Some(h) if h == sums.sha512 => Match::Sha512,
-        Some(_) => Match::Different,
+    let mut result = Match::NotAChecksum;
+    for published in published_checksums(input) {
+        if published.eq_ignore_ascii_case(&sums.sha256) {
+            return Match::Sha256;
+        }
+        if published.eq_ignore_ascii_case(&sums.sha512) {
+            return Match::Sha512;
+        }
+        result = Match::Different;
     }
+    result
 }
 
 #[cfg(test)]
@@ -128,6 +132,22 @@ mod tests {
         );
         assert_eq!(compare(&s, &"0".repeat(64)), Match::Different);
         assert_eq!(compare(&s, "not a checksum"), Match::NotAChecksum);
+    }
+
+    /// Someone who opens SHA256SUMS copies all of it as easily as one line. The page's
+    /// single-line field turns the line breaks into spaces.
+    #[test]
+    fn a_whole_list_of_checksums_is_searched() {
+        let s = hash_reader(&b"abc"[..]).unwrap();
+        let other = "0".repeat(64);
+        let list = format!("{other}  sait-linux.tar.gz\n{ABC_256}  sait-macos.zip\n");
+        assert_eq!(compare(&s, &list), Match::Sha256);
+        assert_eq!(compare(&s, &list.replace('\n', " ")), Match::Sha256);
+        let list = format!("{}  a.zip\n{ABC_512}  b.zip\n", "0".repeat(128));
+        assert_eq!(compare(&s, &list), Match::Sha512);
+        // A list without this file's checksum is still a mismatch.
+        let list = format!("{other}  a.zip\n{}  b.zip\n", "1".repeat(64));
+        assert_eq!(compare(&s, &list), Match::Different);
     }
 
     #[test]

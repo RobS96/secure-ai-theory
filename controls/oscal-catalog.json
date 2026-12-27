@@ -3,8 +3,8 @@
     "uuid": "6f1d7c1e-5a0b-4c3e-9b8e-2d6a7f4c9a11",
     "metadata": {
       "title": "Secure AI Theory control catalogue",
-      "last-modified": "2026-12-18T00:00:00Z",
-      "version": "2026.12.18",
+      "last-modified": "2026-12-25T00:00:00Z",
+      "version": "2026.12.25",
       "oscal-version": "1.1.3"
     },
     "groups": [
@@ -2251,11 +2251,6 @@
                 "name": "nist-csf-2.0",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "PR.DS"
-              },
-              {
-                "name": "sait-check",
-                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
-                "value": "SAIT-UND-04"
               }
             ],
             "parts": [

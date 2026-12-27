@@ -25,7 +25,7 @@ Cybersecurity Framework 2.0 and the AI Risk Management Framework 1.0.
 | SAIT-CORE-03 | Automatic update settings for the operating system | SAI-C-05 |
 | SAIT-CORE-04 | System Integrity Protection, Secure Boot, code-integrity policy | SAI-C-06 |
 | SAIT-CORE-05 | Names (never values) of AI provider credentials in the environment | SAI-C-07 |
-| SAIT-CORE-06 | Permissions of agent and MCP configuration files | SAI-C-08 |
+| SAIT-CORE-06 | Permissions of agent and MCP configuration files and of the folders they are in | SAI-C-08 |
 
 Every check is read-only. A check that cannot decide, because it needs administrator
 rights or a tool is missing, reports SKIP. SKIP never counts as a failure, because an

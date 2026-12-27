@@ -11,17 +11,20 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::json::{Value, obj};
 use crate::model::{Finding, Layer, Status, Tally};
+use crate::textscan;
 
 /// Version of the JSON report layout. Bumped on any breaking change.
 pub const REPORT_FORMAT: i64 = 1;
 
 /// Whether a character must not reach a terminal unescaped: C0/C1 controls,
-/// bidirectional controls, zero-width characters, byte-order marks and Unicode
-/// tag characters.
+/// line and paragraph separators, and everything a display shows nothing for
+/// (bidirectional controls, zero-width and tag characters, …) but the
+/// selectors that choose how the character before them is drawn.
 fn needs_escape(c: char) -> bool {
+    let selector = ('\u{FE00}'..='\u{FE0F}').contains(&c);
     c.is_control()
-        || matches!(c as u32,
-            0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x206F | 0xFEFF | 0xE0000..=0xE007F)
+        || matches!(c, '\u{2028}' | '\u{2029}')
+        || (textscan::is_candidate(c) && !selector)
 }
 
 /// Escape anything that could control or disguise terminal output.
@@ -216,6 +219,30 @@ mod tests {
         assert_eq!(sanitize("ok\u{1b}[31mred"), "ok\\u{1b}[31mred");
         assert_eq!(sanitize("a\u{202E}b\u{E0041}"), "a\\u{202e}b\\u{e0041}");
         assert_eq!(sanitize("colour, défense"), "colour, défense");
+    }
+
+    #[test]
+    fn invisible_characters_are_shown_as_codes() {
+        for c in [
+            '\u{AD}',
+            '\u{34F}',
+            '\u{61C}',
+            '\u{115F}',
+            '\u{180B}',
+            '\u{2028}',
+            '\u{2029}',
+            '\u{3164}',
+            '\u{FFF9}',
+            '\u{1D173}',
+            '\u{E0080}',
+            '\u{E0100}',
+            '\u{E0FFF}',
+        ] {
+            let code = c as u32;
+            assert_eq!(sanitize(&c.to_string()), format!("\\u{{{code:x}}}"));
+        }
+        // Which form of a visible character is drawn is not hidden text.
+        assert_eq!(sanitize("\u{2764}\u{FE0F}"), "\u{2764}\u{FE0F}");
     }
 
     #[test]
