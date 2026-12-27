@@ -408,13 +408,13 @@ jobs:
           retention-days: ${{ github.event.repository.visibility == 'public' && 7 || 1 }}
 
   # Builds exactly what a release ships, on every run, so a packaging break
-  # shows on the pull request rather than after a tag is public. Named runner
-  # images: the Linux image sets the oldest glibc the binaries need.
+  # shows on the pull request rather than after a tag is public. The Linux
+  # programs are compiled in an Ubuntu 22.04 container, which sets the oldest
+  # glibc they need (GitHub removes its Ubuntu 22.04 runners on 2027-04-17).
   package:
     name: Package (${{ matrix.label }})
     needs: sbom
-    # Linux on 22.04, for glibc 2.35: Ubuntu 22.04+, Debian 12+, current Fedora and Arch.
-    runs-on: ${{ fromJSON('{"linux-x86_64":"ubuntu-22.04","macos-universal":"macos-26","windows-x86_64":"windows-2025"}')[matrix.label] }}
+    runs-on: ${{ fromJSON('{"linux-x86_64":"ubuntu-24.04","macos-universal":"macos-26","windows-x86_64":"windows-2025"}')[matrix.label] }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -425,16 +425,13 @@ jobs:
     env:
       VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dev' }}
       LABEL: ${{ matrix.label }}
+      # glibc 2.35: Ubuntu 22.04+, Debian 12+, current Fedora and Arch.
+      LINUX_IMAGE: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+      LINUX_GLIBC: "2.35"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install Linux build deps (GUI windowing)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev pkg-config
 
       - name: Install the stable toolchain
         shell: bash
@@ -443,8 +440,38 @@ jobs:
           rustup default stable
           rustc --version
 
+      # The crates are fetched first, so the compilation runs without network,
+      # as the runner's user, and sees the checkout, the crates and the
+      # toolchain only. The paths are the same inside and outside.
+      - name: Build (Linux, in the container)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          docker build --quiet --tag linux-build - <<EOF
+          FROM $LINUX_IMAGE
+          RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev pkg-config libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev
+          EOF
+          cargo fetch --locked
+          toolchain=$(rustc --print sysroot)
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --env HOME --env CARGO_TERM_COLOR --env PATH="$toolchain/bin:/usr/bin:/bin" \
+            --volume "$PWD:$PWD" --volume "$HOME/.cargo:$HOME/.cargo" --volume "$toolchain:$toolchain:ro" \
+            --workdir "$PWD" linux-build \
+            cargo build --locked --offline --workspace --release
+
+      - name: The Linux programs need no newer glibc
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          for bin in sait sait-gui; do
+            needs=$(objdump -T "target/release/$bin" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
+            echo "$bin needs ${needs:?no glibc symbol found}"
+            [ "$(printf '%s\n' "$needs" "GLIBC_$LINUX_GLIBC" | sort -V | tail -1)" = "GLIBC_$LINUX_GLIBC" ] \
+              || { echo "::error::$bin needs $needs, newer than glibc $LINUX_GLIBC"; exit 1; }
+          done
+
       - name: Build
-        if: runner.os != 'macOS'
+        if: runner.os == 'Windows'
         run: cargo build --locked --workspace --release
 
       - name: Build (universal binaries)
@@ -480,6 +507,7 @@ jobs:
             echo "commit: $GITHUB_SHA"
             echo "platform: $LABEL"
             echo "runner-image: ${ImageOS:-?} ${ImageVersion:-?}"
+            if [ "$RUNNER_OS" = Linux ]; then echo "build-image: $LINUX_IMAGE"; fi
             rustc -vV | sed 's/^/rustc: /'
             echo "cargo: $(cargo -V)"
             if command -v sha256sum >/dev/null; then lock=$(sha256sum Cargo.lock); else lock=$(shasum -a 256 Cargo.lock); fi
