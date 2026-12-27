@@ -1,18 +1,18 @@
-# Monthly while this repository is private, because every pull request costs
-# runner time (see the top of workflows/ci.yml). Set it back to weekly when the
-# repository becomes public. Security updates arrive at once in either case.
+# Weekly while this repository is public, where runners are free. If it becomes
+# private, set all four to monthly: every pull request then costs runner time
+# (see the top of workflows/ci.yml). Security updates arrive at once either way.
 version: 2
 updates:
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     # Version bumps wait until a release is a week old (a bad publish is
     # usually pulled within days). Security updates are not delayed.
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
-    # Minor and patch bumps arrive as one pull request; a major bump
+    # Minor and patch bumps arrive as one pull request a week; a major bump
     # (an API to read up on) still gets its own.
     groups:
       cargo-minor-and-patch:
@@ -22,7 +22,7 @@ updates:
   - package-ecosystem: "cargo"
     directory: "/fuzz"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     cooldown:
       default-days: 7
     groups:
@@ -34,7 +34,7 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     cooldown:
       default-days: 7
     groups:
@@ -47,6 +47,6 @@ updates:
   - package-ecosystem: "pip"
     directory: "/.github/workflow-tools"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     cooldown:
       default-days: 7
