@@ -15,7 +15,7 @@ permissions:
 jobs:
   verified:
     name: Pushed commits are verified
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: Every commit in this push carries a signature GitHub verifies
