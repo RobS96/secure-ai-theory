@@ -7,6 +7,8 @@ version (`catalogue.rs`, currently `2026.12.25`).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-27
+
 ### Fixed
 
 - `sait check` on macOS 12 reported stealth mode as off when it was on, because it only
