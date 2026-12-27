@@ -15,6 +15,9 @@ permissions: read-all
 jobs:
   analysis:
     name: Scorecard
+    # GitHub offers code scanning, where the results go, only to public repositories
+    # on this plan.
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   review:
+    # GitHub offers dependency review only to public repositories on this plan.
+    # cargo deny in ci.yml checks advisories and licences in either case.
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
