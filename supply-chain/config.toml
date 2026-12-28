@@ -1382,7 +1382,7 @@ version = "0.8.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.zbus]]
-version = "5.19.0"
+version = "5.19.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.zbus-lockstep]]
@@ -1394,7 +1394,7 @@ version = "0.5.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.zbus_macros]]
-version = "5.19.0"
+version = "5.19.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.zbus_names]]

@@ -13,6 +13,13 @@ version (`catalogue.rs`, currently `2026.12.25`).
   its Ubuntu 22.04 machines. They still need glibc 2.35 or later, which every build now
   checks, and `BUILD-INFO.txt` names the container.
 
+### Security
+
+- The desktop app on Linux uses `zbus` 5.19.1 (was 5.19.0) for RUSTSEC-2026-0724. Another
+  program in the same desktop session could cut the app off from the accessibility bus, and
+  a screen reader could then no longer read it until a restart. The `sait` command and the
+  macOS and Windows builds do not contain `zbus`.
+
 ## [0.1.2] - 2026-12-27
 
 ### Fixed
