@@ -4,9 +4,9 @@
 
 # Control crosswalk
 
-Catalogue version 2026.12.25: 38 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
+Catalogue version 2026.12.31: 38 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
 
-Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.0 · OWASP Top 10 for LLM Applications 2026 · OWASP Top 10 for Agentic Applications 2026 · MITRE ATLAS (release 2026.11) · ETSI EN 304 223 V2.1.1 principles · automated `sait` checks.
+Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.0 · OWASP Top 10 for LLM Applications 2026 · OWASP Top 10 for Agentic Applications 2026 · MITRE ATLAS (release 2026.12) · ETSI EN 304 223 V2.1.1 principles · automated `sait` checks.
 
 ## Secure AI core (en-US)
 
@@ -16,12 +16,12 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 | SAI-C-02 | **Risk categorization and impact** — Categorize each AI system by impact, record its intended and prohibited uses, and repeat the assessment whenever the system, its data or its autonomy changes. | RA-2, RA-3, PM-9 | ID.RA, GV.RM | GOVERN, MAP | — | — | — | P3 | — |
 | SAI-C-03 | **Data at rest encrypted** — Encrypt every device and volume that stores models, prompts, embeddings, logs or training data, with keys held in hardware and recovery keys escrowed by the organization. | SC-28, SC-28(1) | PR.DS | MANAGE | LLM02:2026 | — | — | P6 | SAIT-CORE-01 |
 | SAI-C-04 | **Endpoint boundary protection** — Run a host firewall on every endpoint that runs AI clients, agents or local models, denying unsolicited inbound connections. | SC-7, SC-7(12) | PR.IR | MANAGE | — | — | — | P6 | SAIT-CORE-02 |
-| SAI-C-05 | **Flaw remediation** — Install security updates for the operating system, AI clients, agents and model runtimes automatically, within defined time limits. | SI-2 | PR.PS, ID.RA | MANAGE | LLM04:2026 | — | — | P11 | SAIT-CORE-03 |
+| SAI-C-05 | **Flaw remediation** — Install security updates for the operating system, AI clients, agents and model runtimes automatically, within defined time limits. | SI-2 | PR.PS, ID.RA | MANAGE | LLM04:2026 | — | AML.T0155 | P11 | SAIT-CORE-03 |
 | SAI-C-06 | **Platform integrity** — Keep secure boot, operating-system integrity protection and code-signing enforcement enabled so agents and model runtimes run on a trustworthy platform. | SI-7, CM-14 | PR.PS | MANAGE | — | — | — | P6 | SAIT-CORE-04 |
 | SAI-C-07 | **AI credential protection** — Keep AI provider keys and tokens out of environment variables, source code, prompts and logs; fetch them at use from a keychain, secrets manager or credential helper, and rotate them. | IA-5, IA-5(7), SC-28 | PR.AA | MANAGE | LLM02:2026 | ASI03 | AML.T0083 | P6 | SAIT-CORE-05 |
 | SAI-C-08 | **Agent configuration integrity** — Restrict who can change agent, MCP and model-client configuration; treat it as code, review changes, and alert on unexpected edits. | CM-5, CM-6, AC-6 | PR.PS | MANAGE | LLM04:2026 | ASI04 | AML.T0010 | P6, P7 | SAIT-CORE-06 |
 | SAI-C-09 | **Human oversight of consequential actions** — Require explicit human approval before an AI system takes an irreversible, external or privileged action, and make every approval prompt show the exact action. | AC-3, AC-6(10) | PR.AA | GOVERN, MANAGE | LLM03:2026 | ASI02, ASI09 | — | P4 | SAIT-OVL-02 |
-| SAI-C-10 | **AI activity logging** — Log prompts, tool calls, approvals, model versions and outcomes with timestamps and identities, protect the logs from tampering, and retain them long enough to investigate. | AU-2, AU-3, AU-9, AU-12 | DE.CM, DE.AE | MEASURE, MANAGE | — | ASI08, ASI10 | — | P12 | — |
+| SAI-C-10 | **AI activity logging** — Log prompts, tool calls, approvals, model versions and outcomes with timestamps and identities, protect the logs from tampering, and retain them long enough to investigate. | AU-2, AU-3, AU-9, AU-12 | DE.CM, DE.AE | MEASURE, MANAGE | — | ASI08, ASI10 | AML.T0154 | P12 | — |
 | SAI-C-11 | **AI incident response** — Extend the incident response plan to AI-specific events such as prompt injection, model or data poisoning and agent misuse, with playbooks, a kill switch and post-incident review. | IR-4, IR-8 | RS.MA, RS.AN | MANAGE | — | ASI10 | — | P10, P12 | — |
 | SAI-C-12 | **Model and tool supply chain** — Obtain models, datasets, agents, tools and MCP servers only from vetted sources; pin them by version and digest, verify signatures and provenance where offered, and review again on every update. | SR-3, SR-4, SR-11 | GV.SC | GOVERN, MAP | LLM04:2026, LLM05:2026 | ASI04 | AML.T0010, AML.T0020, AML.T0110 | P7 | — |
 | SAI-C-13 | **Governance and accountability** — Assign an accountable owner to each AI system, publish an acceptable-use policy, train users on AI-specific threats, and review the program on a fixed schedule. | PM-9, PL-2, AT-2 | GV.OC, GV.RR, GV.PO | GOVERN | — | — | — | P1, P4 | — |
@@ -31,7 +31,7 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 
 | ID | Control | 800-53 | CSF 2.0 | AI RMF | OWASP LLM | OWASP ASI | ATLAS | ETSI | Checks |
 |---|---|---|---|---|---|---|---|---|---|
-| SAI-O-01 | **Untrusted-content segregation** — Treat retrieved documents, web pages, emails, tool results and memories as data, never as instructions: plan from the trusted request alone, analyse untrusted content in a quarantined context without tool access, and enforce information-flow policy before every tool call. | SI-10, AC-4 | PR.PS | MANAGE | LLM01:2026 | ASI01, ASI06 | AML.T0051 | P2 | — |
+| SAI-O-01 | **Untrusted-content segregation** — Treat retrieved documents, web pages, emails, tool results and memories as data, never as instructions: plan from the trusted request alone, analyse untrusted content in a quarantined context without tool access, and enforce information-flow policy before every tool call. | SI-10, AC-4 | PR.PS | MANAGE | LLM01:2026 | ASI01, ASI06 | AML.T0051, AML.T0157 | P2 | — |
 | SAI-O-02 | **Invisible-character normalization** — Detect and remove Unicode tag characters, bidirectional controls, zero-width characters and variation-selector runs before text reaches a model, and again before model output is displayed, logged or executed. | SI-10, SI-15 | PR.PS | MANAGE | LLM01:2026, LLM10:2026 | ASI01 | AML.T0068 | P2 | — |
 | SAI-O-03 | **Output handling** — Treat model output as untrusted input to every downstream system: encode it for its destination, never pass it unchecked to a shell, interpreter, query or browser, and validate structured output against a schema. | SI-10, SI-15 | PR.PS | MANAGE | LLM10:2026 | ASI05 | — | P2 | — |
 | SAI-O-04 | **Least-privilege tools and sandboxing** — Give each agent only the tools, credentials, files and network destinations its task needs; run the code it writes in a sandbox; keep high-impact tools behind human approval. | AC-6, CM-7, SC-39 | PR.AA, PR.PS | MANAGE | LLM03:2026 | ASI02, ASI03, ASI05 | — | P6 | SAIT-OVL-02 |
@@ -43,7 +43,7 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 | SAI-O-10 | **Authenticated inter-agent communication** — Authenticate and authorize every agent-to-agent and agent-to-tool message with mutual TLS, signed requests or short-lived scoped tokens, and reject unauthenticated delegation. | IA-9, SC-8, AC-4 | PR.AA | MANAGE | — | ASI07, ASI03 | — | P6 | — |
 | SAI-O-11 | **Hidden-context hygiene** — Assume system prompts, tool descriptions and other hidden context will leak: keep secrets and authorization logic out of them and enforce policy in code outside the model. | AC-3, SI-15 | PR.DS | MANAGE | LLM08:2026 | — | AML.T0085.003 | P2 | — |
 | SAI-O-12 | **Local model server exposure** — Bind local inference servers (Ollama, LM Studio, llama.cpp, vLLM and the like) to loopback, and require authentication at a reverse proxy for any remote use. | SC-7, CM-7 | PR.IR | MANAGE | LLM06:2026, LLM02:2026 | — | AML.T0040 | P6 | SAIT-OVL-01 |
-| SAI-O-13 | **Adversarial testing** — Test each AI system against prompt injection, jailbreak, data-exfiltration and tool-misuse scenarios before release and after significant change, and track every finding to closure. | CA-8, SA-11, RA-5 | ID.IM, ID.RA | MEASURE | LLM01:2026 | ASI01 | AML.T0054, AML.T0051 | P9 | — |
+| SAI-O-13 | **Adversarial testing** — Test each AI system against prompt injection, jailbreak, data-exfiltration and tool-misuse scenarios before release and after significant change, and track every finding to closure. | CA-8, SA-11, RA-5 | ID.IM, ID.RA | MEASURE | LLM01:2026 | ASI01 | AML.T0054, AML.T0051, AML.T0157 | P9 | — |
 
 ## Underlay (en-GB)
 
