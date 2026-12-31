@@ -13,6 +13,11 @@ version (`catalogue.rs`, currently `2026.12.25`).
   its Ubuntu 22.04 machines. They still need glibc 2.35 or later, which every build now
   checks, and `BUILD-INFO.txt` names the container.
 
+### Fixed
+
+- `sait.exe` and `sait-gui.exe` did not start on a PC without the Visual C++ runtime
+  (`VCRUNTIME140.dll`). It is now built in.
+
 ### Security
 
 - The desktop app on Linux uses `zbus` 5.19.2 (was 5.19.0) and `zvariant` 5.15.2 (was 5.15.1)

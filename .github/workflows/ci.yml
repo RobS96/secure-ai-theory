@@ -470,9 +470,29 @@ jobs:
               || { echo "::error::$bin needs $needs, newer than glibc $LINUX_GLIBC"; exit 1; }
           done
 
+      # The C runtime goes into the programs. Otherwise they need
+      # VCRUNTIME140.dll, which a PC has only if another program installed it.
       - name: Build
         if: runner.os == 'Windows'
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
         run: cargo build --locked --workspace --release
+
+      # GitHub's machines have the runtime installed, so running the programs
+      # here or in the smoke test would not show that they need it.
+      - name: The Windows programs need no Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for bin in sait sait-gui; do
+            dlls=$(LC_ALL=C grep -aioE '[a-z0-9_-]+\.dll' "target/release/$bin.exe" | tr '[:upper:]' '[:lower:]' | sort -u || true)
+            grep -qx 'kernel32.dll' <<<"$dlls" || { echo "::error::$bin: no DLL names found, so this check proves nothing"; exit 1; }
+            if grep -E '^(vcruntime|msvcp|concrt)' <<<"$dlls"; then
+              echo "::error::$bin needs the Visual C++ runtime"; exit 1
+            fi
+            echo "$bin needs no Visual C++ runtime"
+          done
 
       - name: Build (universal binaries)
         if: runner.os == 'macOS'
