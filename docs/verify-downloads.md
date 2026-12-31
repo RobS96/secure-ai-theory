@@ -17,12 +17,12 @@ be replaced.
 
 Download the archive for your system and the `SHA512SUMS` file into the same folder, then
 open a terminal there.
-The commands below name version 0.1.2; use the version you downloaded.
+The commands below name version 0.1.3; use the version you downloaded.
 
 **macOS**
 
 ```sh
-grep ' secure-ai-theory-v0.1.2-macos-universal.zip$' SHA512SUMS | shasum -a 512 -c -
+grep ' secure-ai-theory-v0.1.3-macos-universal.zip$' SHA512SUMS | shasum -a 512 -c -
 ```
 
 **Linux**
@@ -34,7 +34,7 @@ sha512sum -c --ignore-missing SHA512SUMS
 **Windows (PowerShell)**
 
 ```powershell
-$file = 'secure-ai-theory-v0.1.2-windows-x86_64.zip'
+$file = 'secure-ai-theory-v0.1.3-windows-x86_64.zip'
 $expected = (Select-String -Path SHA512SUMS -Pattern ([regex]::Escape($file))).Line.Split(' ')[0]
 (Get-FileHash $file -Algorithm SHA512).Hash.ToLower() -eq $expected
 ```
@@ -50,7 +50,7 @@ the same place. Step 2 proves where both came from.
 With the GitHub CLI installed:
 
 ```sh
-gh attestation verify secure-ai-theory-v0.1.2-macos-universal.zip --repo RobS96/secure-ai-theory
+gh attestation verify secure-ai-theory-v0.1.3-macos-universal.zip --repo RobS96/secure-ai-theory
 ```
 
 This checks the Sigstore signature, that the certificate was issued to this repository's
@@ -60,7 +60,7 @@ bundle is also attached to the release, so you can verify offline with
 
 ## 3. Optional: check the source
 
-Clone the repository and verify the release tag's signature (`git tag -v v0.1.2`), then
+Clone the repository and verify the release tag's signature (`git tag -v v0.1.3`), then
 compare the revision in `BUILD-INFO.txt` with the tag. To rebuild from source, follow
 `docs/usage.md`. Rust builds are not yet bit-for-bit reproducible, so compare behavior
 and the bill of materials rather than checksums.
@@ -74,6 +74,11 @@ certificate, so your system warns on first launch. Verify the download first (st
 - **macOS:** open the app once, dismiss the warning, then go to System Settings ›
   Privacy & Security and choose "Open Anyway" next to the message about Secure AI Theory.
 - **Windows:** in the SmartScreen window, choose "More info", then "Run anyway".
+  If the program is refused with "Access is denied" instead, look in Windows Security under
+  Protection history. Microsoft Defender's optional rule "Use advanced protection against
+  ransomware" also blocks harmless programs that few people have run yet. Leave the rule on:
+  `sait.exe` runs the same checks as the desktop app, and an administrator can exclude one
+  program from the rule.
 - **Linux:** extract the archive and run `./sait-gui`. You may need to mark it executable
   with `chmod +x sait-gui`.
 
