@@ -76,9 +76,11 @@ certificate, so your system warns on first launch. Verify the download first (st
 - **Windows:** in the SmartScreen window, choose "More info", then "Run anyway".
   If the program is refused with "Access is denied" instead, look in Windows Security under
   Protection history. Microsoft Defender's optional rule "Use advanced protection against
-  ransomware" also blocks harmless programs that few people have run yet. Leave the rule on:
-  `sait.exe` runs the same checks as the desktop app, and an administrator can exclude one
-  program from the rule.
+  ransomware" also blocks harmless programs that few people have run yet. It can block
+  `sait-gui.exe` and `sait.exe`, most likely in the first days after a release. Leave the
+  rule on. Keep using the version that you have, or try the new one again after a few days.
+  An administrator can exclude a program, but depending on how that is set up the exclusion
+  can cover Defender's other attack surface reduction rules too, and any file put at that path.
 - **Linux:** extract the archive and run `./sait-gui`. You may need to mark it executable
   with `chmod +x sait-gui`.
 
