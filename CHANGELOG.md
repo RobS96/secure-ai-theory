@@ -7,6 +7,13 @@ version (`catalogue.rs`, currently `2026.12.25`).
 
 ## [Unreleased]
 
+### Fixed
+
+- `sait site` and the desktop app gave the first address of a site the whole time limit. Where
+  that address never answers, on a network with broken IPv6 for example, the working IPv4
+  address was never tried and every web check was skipped. The addresses now share the limit,
+  and IPv6 and IPv4 take turns.
+
 ## [0.1.3] - 2026-12-31
 
 ### Changed

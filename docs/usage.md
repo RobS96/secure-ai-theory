@@ -51,7 +51,9 @@ browser security headers, the edge in front of the site, TLS 1.3, and whether th
 chose a hybrid post-quantum key exchange (X25519MLKEM768). A network failure is a SKIP,
 not a FAIL. `--timeout` (default 15 seconds) bounds each request as a whole, from connecting
 to the last byte, so a server that sends slowly cannot hold the audit open; name resolution
-uses your system's resolver and its own timeout. A TLS-inspecting proxy between you and the site (common on corporate networks)
+uses your system's resolver and its own timeout. If the site has several addresses, they
+share that time, IPv6 and IPv4 in turn, so one address that never answers does not hide a
+working one. A TLS-inspecting proxy between you and the site (common on corporate networks)
 changes what the TLS checks see: run it from an uninspected network for the site's real
 answer.
 
