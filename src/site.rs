@@ -12,7 +12,7 @@
 //! example) the TLS findings describe the proxy, not the origin.
 
 use std::io::{self, Read, Write};
-use std::net::{Ipv6Addr, TcpStream, ToSocketAddrs};
+use std::net::{Ipv6Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -407,6 +407,54 @@ fn read_response<R: Read>(r: &mut R, cap: usize, deadline: Instant) -> Result<Ve
     Ok(raw)
 }
 
+/// The least time one connection attempt gets when several addresses share
+/// what is left. A lost first packet is sent again after one second (RFC
+/// 6298), so a shorter attempt could give up on a working address.
+const MIN_ATTEMPT: Duration = Duration::from_secs(2);
+
+/// The resolver's order, but with IPv6 and IPv4 addresses taking turns (RFC
+/// 8305, section 4): where one of the two leads nowhere, the second attempt
+/// already uses the other.
+fn alternate_families(addrs: Vec<SocketAddr>) -> Vec<SocketAddr> {
+    let first_is_v6 = addrs.first().is_some_and(SocketAddr::is_ipv6);
+    let (preferred, other): (Vec<_>, Vec<_>) =
+        addrs.into_iter().partition(|a| a.is_ipv6() == first_is_v6);
+    let mut other = other.into_iter();
+    let mut out = Vec::new();
+    for a in preferred {
+        out.push(a);
+        out.extend(other.next());
+    }
+    out.extend(other);
+    out
+}
+
+/// Connect to the first address that accepts, before `deadline`. Each attempt
+/// gets an equal share of the time left, so an address that never answers
+/// (IPv6 on a network where it is broken, for example) cannot use up the
+/// whole limit while a working one is never tried.
+fn connect_first<S>(
+    addrs: &[SocketAddr],
+    timeout: Duration,
+    deadline: Instant,
+    mut connect: impl FnMut(&SocketAddr, Duration) -> io::Result<S>,
+) -> Result<S, String> {
+    let mut last = String::from("no addresses");
+    for (i, a) in addrs.iter().enumerate() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(format!("no connection within {} s", timeout.as_secs()));
+        }
+        let to_try = u32::try_from(addrs.len() - i).unwrap_or(u32::MAX);
+        let limit = (left / to_try).max(MIN_ATTEMPT).min(left);
+        match connect(a, limit) {
+            Ok(s) => return Ok(s),
+            Err(e) => last = format!("connect {a}: {e}"),
+        }
+    }
+    Err(last)
+}
+
 fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<Response, String> {
     let deadline = Instant::now() + timeout;
     let name = ServerName::try_from(t.host.clone()).map_err(|e| format!("server name: {e}"))?;
@@ -414,28 +462,11 @@ fn fetch_once(cfg: &Arc<ClientConfig>, t: &Target, timeout: Duration) -> Result<
         .to_socket_addrs()
         .map_err(|e| format!("resolve {}: {e}", t.host))?
         .collect();
-    let mut last = String::from("no addresses");
-    let mut sock = None;
-    for a in addrs {
-        let left = deadline.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            last = format!("no connection within {} s", timeout.as_secs());
-            break;
-        }
-        match TcpStream::connect_timeout(&a, left) {
-            Ok(s) => {
-                sock = Some(s);
-                break;
-            }
-            Err(e) => last = format!("connect {a}: {e}"),
-        }
-    }
+    let addrs = alternate_families(addrs);
+    let sock = connect_first(&addrs, timeout, deadline, TcpStream::connect_timeout)?;
     // A fixed per-read timeout alone would let a server that sends a byte at
     // a time hold the request open indefinitely.
-    let sock = DeadlineStream {
-        sock: sock.ok_or(last)?,
-        deadline,
-    };
+    let sock = DeadlineStream { sock, deadline };
     let late = |e: String| {
         if Instant::now() >= deadline {
             format!("no complete response within {} s", timeout.as_secs())
@@ -1024,6 +1055,75 @@ mod tests {
         )
         .unwrap();
         assert!(raw.len() > 64 * 1024 && raw.len() <= 80 * 1024);
+    }
+
+    fn addrs(list: &[&str]) -> Vec<SocketAddr> {
+        list.iter().map(|a| a.parse().unwrap()).collect()
+    }
+
+    #[test]
+    fn a_dead_address_leaves_time_for_the_next_one() {
+        // The first address stands for one that never answers: it uses up
+        // whatever it is given. The second one accepts at once.
+        let all = addrs(&["[2001:db8::1]:443", "192.0.2.1:443"]);
+        let timeout = Duration::from_secs(10);
+        let mut limits = Vec::new();
+        let r = connect_first(&all, timeout, Instant::now() + timeout, |a, limit| {
+            limits.push(limit);
+            if a.is_ipv6() {
+                Err(io::ErrorKind::TimedOut.into())
+            } else {
+                Ok(*a)
+            }
+        });
+        assert_eq!(r, Ok(all[1]));
+        assert!(limits[0] <= timeout / 2, "first attempt: {:?}", limits[0]);
+        assert!(limits[1] > timeout / 2, "last attempt: {:?}", limits[1]);
+    }
+
+    #[test]
+    fn an_attempt_is_never_too_short_to_succeed() {
+        let all = addrs(&["192.0.2.1:443"; 20]);
+        let limits = |timeout| {
+            let mut limits = Vec::new();
+            let r = connect_first(&all, timeout, Instant::now() + timeout, |_, limit| {
+                limits.push(limit);
+                Err::<(), _>(io::ErrorKind::ConnectionRefused.into())
+            });
+            assert!(r.is_err_and(|e| e.starts_with("connect 192.0.2.1:443: ")));
+            assert_eq!(limits.len(), all.len());
+            limits
+        };
+        // An equal share of 10 s would be half a second.
+        assert_eq!(limits(Duration::from_secs(10))[0], MIN_ATTEMPT);
+        // With less than that left, an attempt gets what there is.
+        assert!(limits(Duration::from_secs(1))[0] <= Duration::from_secs(1));
+    }
+
+    #[test]
+    fn no_attempt_starts_after_the_deadline() {
+        let r = connect_first(
+            &addrs(&["192.0.2.1:443"]),
+            Duration::from_secs(3),
+            Instant::now(),
+            |_, _| -> io::Result<()> { panic!("no time was left") },
+        );
+        assert_eq!(r, Err("no connection within 3 s".to_owned()));
+        let none = connect_first(&[], MIN_ATTEMPT, Instant::now(), |_, _| Ok(()));
+        assert_eq!(none, Err("no addresses".to_owned()));
+    }
+
+    #[test]
+    fn address_families_take_turns() {
+        let turns = |list: &[&str]| alternate_families(addrs(list));
+        let (a6, b6, c6) = ("[2001:db8::a]:1", "[2001:db8::b]:1", "[2001:db8::c]:1");
+        let (a4, b4) = ("192.0.2.1:1", "192.0.2.2:1");
+        assert_eq!(turns(&[a6, b6, c6, a4, b4]), addrs(&[a6, a4, b6, b4, c6]));
+        // The resolver's first choice stays first.
+        assert_eq!(turns(&[a4, b4, a6]), addrs(&[a4, a6, b4]));
+        assert_eq!(turns(&[a6, a4, b4]), addrs(&[a6, a4, b4]));
+        assert_eq!(turns(&[a4, b4]), addrs(&[a4, b4]));
+        assert!(turns(&[]).is_empty());
     }
 
     #[test]
