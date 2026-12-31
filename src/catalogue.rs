@@ -47,10 +47,10 @@ pub struct Control {
 }
 
 /// Catalogue version (also the OSCAL `last-modified` date).
-pub const VERSION: &str = "2026.12.25";
+pub const VERSION: &str = "2026.12.31";
 /// The MITRE ATLAS data release the `atlas` mappings were checked against
 /// (<https://github.com/mitre-atlas/atlas-data/releases>).
-pub const ATLAS_RELEASE: &str = "2026.11";
+pub const ATLAS_RELEASE: &str = "2026.12";
 /// Fixed OSCAL catalogue UUID.
 pub const OSCAL_UUID: &str = "6f1d7c1e-5a0b-4c3e-9b8e-2d6a7f4c9a11";
 /// OSCAL version the export follows.
@@ -131,7 +131,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["MANAGE"],
         owasp_llm: &["LLM04:2026"],
         owasp_asi: E,
-        atlas: E,
+        atlas: &["AML.T0155"],
         etsi: &["P11"],
         other: E,
         checks: &["SAIT-CORE-03"],
@@ -206,7 +206,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["MEASURE", "MANAGE"],
         owasp_llm: E,
         owasp_asi: &["ASI08", "ASI10"],
-        atlas: E,
+        atlas: &["AML.T0154"],
         etsi: &["P12"],
         other: E,
         checks: E,
@@ -282,7 +282,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["MANAGE"],
         owasp_llm: &["LLM01:2026"],
         owasp_asi: &["ASI01", "ASI06"],
-        atlas: &["AML.T0051"],
+        atlas: &["AML.T0051", "AML.T0157"],
         etsi: &["P2"],
         other: &[
             "CaMeL (arXiv:2503.18813)",
@@ -473,7 +473,7 @@ pub static CONTROLS: &[Control] = &[
         ai_rmf: &["MEASURE"],
         owasp_llm: &["LLM01:2026"],
         owasp_asi: &["ASI01"],
-        atlas: &["AML.T0054", "AML.T0051"],
+        atlas: &["AML.T0054", "AML.T0051", "AML.T0157"],
         etsi: &["P9"],
         other: &["NIST AI 100-2 E2025"],
         checks: E,
@@ -945,8 +945,11 @@ mod tests {
                 "Data from AI Services: System Instructions",
             ),
             ("AML.T0110", "AI Agent Tool Poisoning"),
+            ("AML.T0154", "Tamper with AI Agent Monitoring"),
+            ("AML.T0155", "Exploitation for Defense Impairment"),
+            ("AML.T0157", "AI Agent Activation"),
         ];
-        assert_eq!(ATLAS_RELEASE, "2026.11", "re-check every ID below first");
+        assert_eq!(ATLAS_RELEASE, "2026.12", "re-check every ID below first");
         let mut cited = std::collections::BTreeSet::new();
         for c in CONTROLS {
             for t in c.atlas {

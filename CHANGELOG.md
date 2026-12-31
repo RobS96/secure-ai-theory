@@ -3,9 +3,17 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). The control catalogue has its own calendar
-version (`catalogue.rs`, currently `2026.12.25`).
+version (`catalogue.rs`, currently `2026.12.31`).
 
 ## [Unreleased]
+
+### Changed
+
+- The MITRE ATLAS mappings are checked against release 2026.12 (was 2026.11). Every
+  technique cited until now is still there. Four controls gain one: SAI-C-05
+  (AML.T0155), SAI-C-10 (AML.T0154), SAI-O-01 and SAI-O-13 (AML.T0157). The reasons are in
+  `docs/research/2026-12-31-atlas-release-check.md`. The catalogue is now version
+  `2026.12.31`.
 
 ### Fixed
 
