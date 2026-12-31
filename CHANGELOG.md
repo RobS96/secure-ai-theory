@@ -7,11 +7,15 @@ version (`catalogue.rs`, currently `2026.12.25`).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
 ### Changed
 
 - The Linux programs are compiled in an Ubuntu 22.04 container, because GitHub is retiring
   its Ubuntu 22.04 machines. They still need glibc 2.35 or later, which every build now
   checks, and `BUILD-INFO.txt` names the container.
+- `docs/verify-downloads.md` (`VERIFY.md` in the archives) says what to do when Microsoft
+  Defender blocks the desktop app.
 
 ### Fixed
 
