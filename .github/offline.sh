@@ -7,10 +7,11 @@
 # instead of succeeding unnoticed. On GitHub's runners:
 #
 #   Linux    the command gets a network of its own with a loopback interface
-#            and nothing else. It also loses the two ways around that which
-#            the runner's user has: sudo and Docker.
+#            and nothing else. It also loses what would reach the network for
+#            it: sudo, and everything under /run, where Docker and the user's
+#            own systemd take orders.
 #   macOS    sandbox-exec refuses everything but loopback, name lookups
-#            included.
+#            included, and sudo.
 #   Windows  has nothing comparable for a command line program, so the
 #            command runs as it is.
 #
@@ -20,8 +21,8 @@ set -euo pipefail
 
 case "${RUNNER_OS:?set by GitHub}" in
   Linux)
-    inside=(sudo --preserve-env unshare --net
-      sh -c 'ip link set lo up && exec "$@"' sh
+    inside=(sudo --preserve-env unshare --net --mount
+      sh -c 'ip link set lo up && mount -t tmpfs none /run && exec "$@"' sh
       setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs
       env "PATH=$PATH" "HOME=$HOME" "USER=$USER" "LOGNAME=$USER")
     ;;
