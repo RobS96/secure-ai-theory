@@ -66,6 +66,9 @@ before you disclose it.
   seven organizations' published sets; every other crate is a named exemption, the
   baseline to audit down), and dependency review, on every pull request; Dependabot
   updates with a seven-day cool-down.
+- No network for the build: CI compiles and tests the code without one on Linux and macOS,
+  and the Linux and macOS downloads are built that way. A dependency's build script that
+  tries to fetch something or to send something away fails (`.github/offline.sh`).
 - GitHub Actions pinned to full commit SHAs, least-privilege tokens, and `zizmor` workflow
   analysis; OpenSSF Scorecard published.
 - Signed commits and tags; branch protection on `main`; immutable releases with

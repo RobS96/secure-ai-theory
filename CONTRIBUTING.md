@@ -85,7 +85,8 @@ cargo run --locked --bin sait -- controls --oscal > /tmp/oscal.json
 
 - Keep each pull request to one change, with a clear description of what and why.
 - Sign your commits (`git commit -S`); `main` only accepts signed commits.
-- CI must pass on macOS, Windows and Linux.
+- CI must pass on macOS, Windows and Linux. On macOS and Linux it compiles and tests
+  without a network (`.github/offline.sh`), so a test may use loopback and nothing else.
 - Add or update tests for behavior changes, and a line in `CHANGELOG.md` under
   "Unreleased".
 
