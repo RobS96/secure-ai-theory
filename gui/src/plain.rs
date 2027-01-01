@@ -49,6 +49,10 @@ pub fn explain(check_id: &str) -> Option<(&'static str, &'static str)> {
             "Do AI agents still ask before they act?",
             "An agent that runs commands without asking can be tricked by text it reads into doing harm.",
         ),
+        "SAIT-OVL-03" => (
+            "Are AI agents kept from connecting anywhere they like?",
+            "A tricked agent can send your files to any place it can reach. Limits on its connections close most ways out.",
+        ),
         "SAIT-UND-01" => (
             "Does OpenSSL support quantum-safe encryption?",
             "Future quantum computers could unlock recorded traffic. Quantum-safe key exchange protects it now.",
@@ -117,7 +121,7 @@ pub const GLOSSARY: &[(&str, &str)] = &[
     ),
     (
         "Control",
-        "One security requirement, such as \"encrypt the disk\". The catalogue has 38.",
+        "One security requirement, such as \"encrypt the disk\". The catalogue has 39.",
     ),
     (
         "Core",
@@ -146,6 +150,10 @@ pub const GLOSSARY: &[(&str, &str)] = &[
     (
         "Prompt injection",
         "Hidden or disguised instructions in text an AI reads, meant to make it disobey its user.",
+    ),
+    (
+        "Proxy",
+        "A program that makes connections for other programs. It can refuse every address that is not on its list.",
     ),
     (
         "robots.txt",

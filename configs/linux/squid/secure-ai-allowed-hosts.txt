@@ -1,0 +1,31 @@
+# Secure AI Theory: the hosts an AI agent may reach through the proxy (SAI-O-14).
+# Install next to the proxy's configuration as /etc/squid/secure-ai-allowed-hosts.txt.
+# After a change: sudo systemctl reload squid
+#
+# One host per line. `example.com` is that host only; `.example.com` is that host and
+# every name under it. Keep the list as short as the task allows: an agent can send
+# data to every host here, and a host where anyone may store data is a way out.
+
+# A placeholder for the first test. Replace it with the hosts your agent needs.
+example.com
+
+# Claude Code. The first host is the model; the others are for signing in and for
+# updates (https://code.claude.com/docs/en/network-config, read 2027-01-01).
+#api.anthropic.com
+#claude.ai
+#platform.claude.com
+#downloads.claude.ai
+
+# Codex. The first host is the model with an API key; the others are for a ChatGPT
+# account (openai/codex source, read 2027-01-01).
+#api.openai.com
+#chatgpt.com
+#auth.openai.com
+
+# Packages. Anyone can publish on these registries, so allow them only while you need
+# them, or point the tools at a mirror of your own.
+#index.crates.io
+#static.crates.io
+#registry.npmjs.org
+#pypi.org
+#files.pythonhosted.org

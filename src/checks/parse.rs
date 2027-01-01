@@ -5,7 +5,7 @@
 //! only on the platform it describes. A parser returns `None` when it cannot
 //! recognise its input: the caller turns that into SKIP, never into FAIL.
 
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 /// Where a listening socket accepts connections from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -402,9 +402,187 @@ pub fn toml_top_level_string(content: &str, key: &str) -> Option<String> {
     None
 }
 
+/// The part of a TOML line before its comment.
+fn before_comment(line: &str) -> &str {
+    let mut quote = None;
+    for (i, c) in line.char_indices() {
+        match quote {
+            None if c == '#' => return &line[..i],
+            None if c == '"' || c == '\'' => quote = Some(c),
+            Some(q) if q == c => quote = None,
+            _ => {}
+        }
+    }
+    line
+}
+
+/// A `key = true` or `key = false` of `[table]` in a TOML text, also when it is written
+/// as `table.key = …` or `table = { key = … }` above the first table.
+#[must_use]
+pub fn toml_table_bool(content: &str, table: &str, key: &str) -> Option<bool> {
+    let is = |written: &str, name: &str| written.trim().trim_matches(['"', '\'']) == name;
+    let mut current: Option<&str> = None;
+    let mut in_text = false;
+    for line in content.lines() {
+        // The lines of a multi-line string may look like settings; they are not.
+        let marks = line.matches("\"\"\"").count() + line.matches("'''").count();
+        if marks % 2 == 1 {
+            in_text = !in_text;
+            continue;
+        }
+        if in_text {
+            continue;
+        }
+        let line = before_comment(line).trim();
+        if let Some(header) = line.strip_prefix('[') {
+            current = Some(header.trim_end_matches(']'));
+            continue;
+        }
+        let Some((name, value)) = line.split_once('=') else {
+            continue;
+        };
+        let value = match current {
+            Some(t) => (is(t, table) && is(name, key)).then_some(value),
+            None if is(name, table) => value
+                .trim()
+                .trim_matches(['{', '}'])
+                .split(',')
+                .filter_map(|pair| pair.split_once('='))
+                .find(|(k, _)| is(k, key))
+                .map(|(_, v)| v),
+            None => name
+                .split_once('.')
+                .filter(|(t, k)| is(t, table) && is(k, key))
+                .map(|_| value),
+        };
+        match value.map(str::trim) {
+            Some("true") => return Some(true),
+            Some("false") => return Some(false),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// One property in the output of `systemctl show`.
+#[must_use]
+pub fn systemd_property<'a>(out: &'a str, name: &str) -> Option<&'a str> {
+    out.lines()
+        .filter_map(|l| l.split_once('='))
+        .find(|(k, _)| *k == name)
+        .map(|(_, v)| v.trim())
+}
+
+/// Whether `nft list table …` found the table: `None` when it could not look, which
+/// only root can.
+#[must_use]
+pub fn nft_table_present(succeeded: bool, stderr: &str) -> Option<bool> {
+    if succeeded {
+        Some(true)
+    } else if stderr.contains("No such file or directory") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+/// Whether an address block, such as `127.0.0.1/32`, holds loopback addresses only.
+#[must_use]
+pub fn is_loopback_block(block: &str) -> bool {
+    let (address, length) = block.split_once('/').unwrap_or((block, "128"));
+    let Ok(length) = length.parse::<u8>() else {
+        return false;
+    };
+    match address.parse() {
+        Ok(IpAddr::V4(a)) => a.is_loopback() && length >= 8,
+        Ok(IpAddr::V6(a)) => a.is_loopback() && length == 128,
+        Err(_) => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn toml_booleans_in_a_table() {
+        let get = |text: &str| toml_table_bool(text, "sandbox", "network");
+        assert_eq!(get("a = 1\n[sandbox]\nnetwork = true\n"), Some(true));
+        assert_eq!(
+            get("[ \"sandbox\" ] # mine\nnetwork=false # off\n"),
+            Some(false)
+        );
+        // The same setting in TOML's other two spellings.
+        assert_eq!(get("sandbox.network = true\n[x]\n"), Some(true));
+        assert_eq!(
+            get("sandbox = { roots = [\"/a#b\", \"/c\"], network = true }\n"),
+            Some(true)
+        );
+        // Another table, another key, a comment, or not a boolean.
+        for text in [
+            "",
+            "network = true\n",
+            "[other]\nnetwork = true\n",
+            "[sandbox.sub]\nnetwork = true\n",
+            "[[sandbox]]\nnetwork = true\n",
+            "[sandbox]\nnetworks = true\n",
+            "[sandbox]\n# network = true\n",
+            "[sandbox]\nnetwork = \"true\"\n",
+            "[x]\nsandbox.network = true\n",
+        ] {
+            assert_eq!(get(text), None, "{text}");
+        }
+        // Text that only looks like the setting.
+        let text =
+            "notes = \"\"\"\n[sandbox]\nnetwork = true\n\"\"\"\n[sandbox]\nnetwork = false\n";
+        assert_eq!(get(text), Some(false));
+    }
+
+    #[test]
+    fn systemctl_show_properties() {
+        let out = "LoadState=loaded\nIPAddressAllow=127.0.0.1/32 ::1/128\nIPAddressDeny=\n";
+        let get = |name| systemd_property(out, name);
+        assert_eq!(get("LoadState"), Some("loaded"));
+        assert_eq!(get("IPAddressAllow"), Some("127.0.0.1/32 ::1/128"));
+        assert_eq!(get("IPAddressDeny"), Some(""));
+        assert_eq!(get("IPAddress"), None);
+    }
+
+    #[test]
+    fn nft_table_presence() {
+        assert_eq!(nft_table_present(true, ""), Some(true));
+        let missing = "Error: No such file or directory\nlist table inet secure_ai_egress\n                ^^^^^^^^^^^^^^^^\n";
+        assert_eq!(nft_table_present(false, missing), Some(false));
+        // Not root, no support in the kernel, or a message nobody has seen yet.
+        for unsure in [
+            "Operation not permitted (you must be root)\n",
+            "Error: Could not process rule: Operation not supported\n",
+            "",
+        ] {
+            assert_eq!(nft_table_present(false, unsure), None, "{unsure}");
+        }
+    }
+
+    #[test]
+    fn loopback_blocks() {
+        for block in ["127.0.0.1/32", "127.0.0.0/8", "::1/128", "127.0.0.1", "::1"] {
+            assert!(is_loopback_block(block), "{block}");
+        }
+        for block in [
+            "0.0.0.0/0",
+            "::/0",
+            "126.0.0.0/7",
+            "127.0.0.0/7",
+            "::1/64",
+            "192.168.1.1/32",
+            "fe80::/64",
+            "127.0.0.1/x",
+            "localhost",
+            "",
+        ] {
+            assert!(!is_loopback_block(block), "{block}");
+        }
+    }
 
     #[test]
     fn macos_netstat_listeners() {

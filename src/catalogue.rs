@@ -47,7 +47,7 @@ pub struct Control {
 }
 
 /// Catalogue version (also the OSCAL `last-modified` date).
-pub const VERSION: &str = "2026.12.31";
+pub const VERSION: &str = "2027.01.01";
 /// The MITRE ATLAS data release the `atlas` mappings were checked against
 /// (<https://github.com/mitre-atlas/atlas-data/releases>).
 pub const ATLAS_RELEASE: &str = "2026.12";
@@ -193,7 +193,9 @@ pub static CONTROLS: &[Control] = &[
         owasp_asi: &["ASI02", "ASI09"],
         atlas: E,
         etsi: &["P4"],
-        other: &["Five Eyes: Careful Adoption of Agentic AI Services (May 2026)"],
+        other: &[
+            "Five Eyes: Careful Adoption of Agentic AI Services (May 2026, revised December 2026)",
+        ],
         checks: &["SAIT-OVL-02"],
     },
     Control {
@@ -332,7 +334,9 @@ pub static CONTROLS: &[Control] = &[
         owasp_asi: &["ASI02", "ASI03", "ASI05"],
         atlas: E,
         etsi: &["P6"],
-        other: &["Five Eyes: Careful Adoption of Agentic AI Services (May 2026)"],
+        other: &[
+            "Five Eyes: Careful Adoption of Agentic AI Services (May 2026, revised December 2026)",
+        ],
         checks: &["SAIT-OVL-02"],
     },
     Control {
@@ -477,6 +481,24 @@ pub static CONTROLS: &[Control] = &[
         etsi: &["P9"],
         other: &["NIST AI 100-2 E2025"],
         checks: E,
+    },
+    Control {
+        id: "SAI-O-14",
+        layer: Layer::Overlay,
+        title: "Agent network egress",
+        statement: "Deny outbound connections from AI agents, their tools and local model servers by default; allow only the destinations each task needs, enforce the limit outside the agent's own process, and log what is refused.",
+        sp800_53: &["AC-4", "SC-7(5)", "SC-7(10)", "SI-4(4)"],
+        csf: &["PR.IR", "DE.CM"],
+        ai_rmf: &["MANAGE"],
+        owasp_llm: &["LLM02:2026", "LLM03:2026"],
+        owasp_asi: &["ASI02", "ASI05", "ASI10"],
+        atlas: &["AML.T0025", "AML.T0072", "AML.T0086", "AML.T0108"],
+        etsi: &["P6"],
+        other: &[
+            "NCSC: Managing the cyber risk of agentic AI (August 2026)",
+            "Five Eyes: Careful Adoption of Agentic AI Services (May 2026, revised December 2026)",
+        ],
+        checks: &["SAIT-OVL-03"],
     },
     // ---------------------------------------------------- underlay (en-GB)
     Control {
@@ -931,6 +953,7 @@ mod tests {
         let checked = [
             ("AML.T0010", "Supply Chain Compromise"),
             ("AML.T0020", "Training Data Poisoning"),
+            ("AML.T0025", "Exfiltration via Cyber Means"),
             ("AML.T0029", "Denial of AI Service"),
             ("AML.T0034", "Cost Harvesting"),
             ("AML.T0040", "AI Model Inference API Access"),
@@ -938,12 +961,15 @@ mod tests {
             ("AML.T0054", "LLM Jailbreak"),
             ("AML.T0068", "LLM Prompt Obfuscation"),
             ("AML.T0070", "RAG Poisoning"),
+            ("AML.T0072", "Cyber Communication Channel"),
             ("AML.T0080.000", "AI Agent Context Poisoning: Memory"),
             ("AML.T0083", "Credentials from AI Agent Configuration"),
             (
                 "AML.T0085.003",
                 "Data from AI Services: System Instructions",
             ),
+            ("AML.T0086", "Exfiltration via AI Agent Tool Invocation"),
+            ("AML.T0108", "AI Agent"),
             ("AML.T0110", "AI Agent Tool Poisoning"),
             ("AML.T0154", "Tamper with AI Agent Monitoring"),
             ("AML.T0155", "Exploitation for Defense Impairment"),

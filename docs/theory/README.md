@@ -74,7 +74,7 @@ spells `colour`.
 | What the theory says | Where it becomes concrete |
 |---|---|
 | Three layers | `Layer` in `src/model.rs`; every control and check carries one |
-| What each layer must do | 38 controls in `src/catalogue.rs`, exported to `controls/catalogue.json` and OSCAL |
+| What each layer must do | 39 controls in `src/catalogue.rs`, exported to `controls/catalogue.json` and OSCAL |
 | How to check it | `sait check`, `sait site`, `sait scan-text`, `sait self-test`, and the desktop app |
 | How to configure it | `configs/` for macOS, iOS and iPadOS, Windows, Linux, Android, web edges and AI agents |
 | Which standards say the same | `docs/compliance/crosswalk.md` |

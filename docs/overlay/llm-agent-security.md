@@ -11,9 +11,9 @@ whole of this guide.
 | Risk | What happens | Main controls |
 |---|---|---|
 | Prompt injection, direct and indirect | Text from a user, web page, email, file or tool result changes what the model does | SAI-O-01, SAI-O-02, SAI-O-13 |
-| Excessive agency | An agent has more tools, permissions or autonomy than its task needs, so one injection does real harm | SAI-O-04, SAI-C-09 |
+| Excessive agency | An agent has more tools, permissions or autonomy than its task needs, so one injection does real harm | SAI-O-04, SAI-C-09, SAI-O-14 |
 | Improper output handling | Model output is run as code, SQL, HTML or a shell command without encoding or checks | SAI-O-03 |
-| Sensitive information disclosure | Secrets, personal data or system prompts leak through answers or tool calls | SAI-O-11, SAI-C-07 |
+| Sensitive information disclosure | Secrets, personal data or system prompts leak through answers or tool calls | SAI-O-11, SAI-C-07, SAI-O-14 |
 | Memory and retrieval poisoning | Someone writes to the agent's memory or retrieval corpus, and the agent later trusts it | SAI-O-09 |
 | Unbounded consumption | Loops, huge inputs or abuse run up cost and deny service | SAI-O-05 |
 | Supply chain | A model, MCP server, plug-in or dataset is malicious or tampered with | SAI-C-12, SAI-C-08 |
@@ -45,6 +45,31 @@ decides:
   pass it to `eval`, a shell or a database without parameterization, and render links
   and images only from allow-listed domains (rendered images are a common exfiltration
   channel).
+
+## Network egress
+
+Many attacks on agents end the same way: the agent sends something out. A tricked agent
+can post a file, put data into a web address, or look up a name that spells the data. If
+it cannot connect there, the trick fails, whatever the model believed (SAI-O-14).
+
+- **Deny by default.** Allow the destinations that the task needs, by name, and nothing
+  else. In August 2026 the UK's National Cyber Security Centre
+  [recommended](https://www.ncsc.gov.uk/blogs/managing-the-cyber-risk-of-agentic-ai)
+  denying all traffic to and from an agent's environment first and then allowing what
+  is needed. It describes four levels, from unrestricted access to a model that runs
+  locally with no network at all.
+- **Enforce it outside the agent.** A setting of the agent's own is a good first layer,
+  but it belongs to the program that has been tricked. A rule in the kernel, a proxy, or
+  the wall of a container or virtual machine does not.
+- **Remember names.** A name can carry data in the question alone. Refuse a name that is
+  not on the list before anything looks it up.
+- **Treat every allowed host as a way out.** A package registry, a code host or the
+  model's own API also accepts data, and not only into your account.
+- **Read the refusals.** Each one is either a destination that the task needs and the list
+  lacks, or a sign that something has steered the agent.
+
+`configs/agents/egress.md` does this on Linux with an account for the agent, a kernel
+rule and a proxy. CI tests the result against real traffic.
 
 ## Invisible characters
 
@@ -79,7 +104,8 @@ A local inference server (Ollama, LM Studio, llama.cpp, vLLM) that listens on ev
 network interface lets anyone on the network use, and sometimes replace, its models.
 Bind it to `127.0.0.1` (SAI-O-12). `sait check` reports any such server it finds
 listening beyond loopback. `configs/linux/systemd/ollama.service.d/` shows the setting
-together with systemd sandboxing.
+together with systemd sandboxing, and a second file there keeps the server from
+connecting out (SAI-O-14).
 
 ## Testing
 

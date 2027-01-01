@@ -7,7 +7,7 @@
 
 A three-layer model for securing AI systems, turned into something you can run: a
 read-only checker (`sait`), a desktop app with reading settings for dyslexia and other
-learning differences (`sait-gui`), 38 controls mapped to the major frameworks, and
+learning differences (`sait-gui`), 39 controls mapped to the major frameworks, and
 reference configurations for macOS, iOS and iPadOS, Windows, Linux, Android, web edges
 and AI coding agents.
 
@@ -43,7 +43,7 @@ flowchart TB
 | Layer | Controls | Draws mainly on |
 |---|---|---|
 | Core | `SAI-C-01` … `SAI-C-14` | NIST SP 800-53 Rev. 5, CSF 2.0, AI RMF, CNSSI 1253 |
-| Overlay | `SAI-O-01` … `SAI-O-13` | OWASP Top 10 for LLM and Agentic Applications, MITRE ATLAS, ETSI EN 304 223, IETF AI preferences |
+| Overlay | `SAI-O-01` … `SAI-O-14` | OWASP Top 10 for LLM and Agentic Applications, MITRE ATLAS, ETSI EN 304 223, IETF AI preferences |
 | Underlay | `SAI-U-01` … `SAI-U-11` | FIPS 203/204/140-3, CNSA 2.0, NIST IR 8547, SLSA |
 
 The full catalogue is in [`controls/catalogue.json`](controls/catalogue.json), as an
@@ -137,6 +137,7 @@ site redirects them.
 | `SAIT-CORE-06` | Core | AI agent and MCP configuration files are private | ✔ | ✔ | ✔ |
 | `SAIT-OVL-01` | Overlay | Local model servers bound to loopback only | ✔ | ✔ | ✔ |
 | `SAIT-OVL-02` | Overlay | AI agents keep human approval and sandboxing | ✔ | ✔ | ✔ |
+| `SAIT-OVL-03` | Overlay | Agents and model servers have no open network access | ✔ | ✔ | ✔ |
 | `SAIT-UND-01` | Underlay | OpenSSL on PATH supports ML-KEM | ✔ | ✔ | ✔ |
 | `SAIT-UND-02` | Underlay | SSH client offers hybrid post-quantum key exchange | ✔ | ✔ | ✔ |
 | `SAIT-UND-03` | Underlay | Validated cryptographic module / FIPS mode | ✔ | ✔ | ✔ |
@@ -149,7 +150,7 @@ configurations are in `configs/` and can be read in the app.
 
 ## The desktop app
 
-`sait-gui` does everything the command-line tool does, shows the 38 controls, and lets
+`sait-gui` does everything the command-line tool does, shows the 39 controls, and lets
 you read, copy and export every reference configuration and guide. Its reading settings
 follow WCAG 2.2 (success criteria 1.4.8 and 1.4.12) and the British Dyslexia Association
 style guide:
@@ -170,13 +171,14 @@ The evidence behind each setting is in [docs/accessibility.md](docs/accessibilit
 | macOS | Configuration profile, declarative-management (DDM) Apple Intelligence settings |
 | iOS and iPadOS | Configuration profile, DDM intelligence, external-intelligence and Siri settings (supervised devices) |
 | Windows | Registry policy files (Windows AI, Recall, Copilot, firewall, LSA protection, legacy TLS off), optional FIPS mode |
-| Linux | OpenSSL hybrid post-quantum groups (default and CNSA 2.0), SSH client and server, sysctl, local model server sandboxing |
+| Linux | OpenSSL hybrid post-quantum groups (default and CNSA 2.0), SSH client and server, sysctl, local model server sandboxing, network limits for AI agents (nftables and Squid) |
 | Android | Android Management API policy |
 | Web edge | `robots.txt` with AI content-use preferences, `security.txt`, nginx, Caddy, Cloudflare guidance |
-| AI agents | Claude Code user and managed settings, Codex configuration, MCP security guidance |
+| AI agents | Claude Code user and managed settings, Codex configuration, network limits, MCP security guidance |
 
 Each folder's README says what every setting does, what it breaks, and how to roll it
-back. CI validates every file (`plutil`, JSON and TOML parsers, `sshd -t`, `nginx -t`).
+back. CI validates every file (`plutil`, JSON and TOML parsers, `sshd -t`, `nginx -t`) and
+tries to get past the network limits for agents.
 
 ## Documentation
 
@@ -193,7 +195,7 @@ back. CI validates every file (`plutil`, JSON and TOML parsers, `sshd -t`, `ngin
 | Usage, building and releases | [docs/usage.md](docs/usage.md) · [verify a download](docs/verify-downloads.md) |
 | Accessibility | [docs/accessibility.md](docs/accessibility.md) |
 | Design decisions | [docs/adr/](docs/adr) |
-| Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) · [2026-12-18 platform fact check](docs/research/2026-12-18-platform-fact-check.md) · [2026-12-31 ATLAS check](docs/research/2026-12-31-atlas-release-check.md) |
+| Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) · [2026-12-18 platform fact check](docs/research/2026-12-18-platform-fact-check.md) · [2026-12-31 ATLAS check](docs/research/2026-12-31-atlas-release-check.md) · [2027-01-01 agent network egress](docs/research/2027-01-01-agent-network-egress.md) |
 | Roadmap | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Governance and support | [GOVERNANCE.md](GOVERNANCE.md) · [SUPPORT.md](SUPPORT.md) |
 

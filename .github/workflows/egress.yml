@@ -1,0 +1,64 @@
+name: Egress rules
+
+# The network limits for AI agents (configs/linux, configs/agents/egress.md), installed
+# on a throwaway machine and tested against real traffic by tests/egress/run.sh. They
+# depend on the kernel, systemd, nftables and Squid of the distribution, so they also run
+# every week when nothing here has changed.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/egress.yml"
+      - "configs/linux/**"
+      - "src/checks/**"
+      - "tests/egress/**"
+  pull_request:
+    paths:
+      - ".github/workflows/egress.yml"
+      - "configs/linux/**"
+      - "src/checks/**"
+      - "tests/egress/**"
+  schedule:
+    - cron: "23 4 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# As in ci.yml: a newer push to a pull request cancels the older run; runs on
+# main and the weekly schedule each get a group of their own (the run id).
+concurrency:
+  group: egress-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  egress:
+    name: Egress rules (${{ matrix.os }})
+    # Private repository: on request only, see the top of ci.yml.
+    if: github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build sait
+        run: cargo build --locked --bin sait
+      - name: Install nftables and Squid
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nftables squid
+          uname -r; systemctl --version | head -n 1; nft --version; squid --version | head -n 1
+      - name: Lint the test
+        run: shellcheck tests/egress/run.sh
+      # It changes accounts, firewall and services, and refuses to start outside CI.
+      - name: Try to get past the limits
+        run: sudo env CI=true tests/egress/run.sh target/debug/sait

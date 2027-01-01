@@ -25,3 +25,5 @@ extend-ignore-re = [
 [default.extend-words]
 # A surname: Wery & Diliberto (2017), the OpenDyslexic study the app cites.
 Wery = "Wery"
+# A keyword of nftables: the interface that a packet leaves through.
+oif = "oif"
