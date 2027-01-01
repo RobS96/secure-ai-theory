@@ -7,6 +7,8 @@ version (`catalogue.rs`, currently `2027.01.01`).
 
 ## [Unreleased]
 
+## [0.1.4] - 2027-01-02
+
 ### Added
 
 - Control SAI-O-14, "Agent network egress": agents, their tools and local model servers
@@ -19,17 +21,6 @@ version (`catalogue.rs`, currently `2027.01.01`).
   nftables rule for the account that agents run under, a Squid proxy that passes HTTPS only
   to the hosts on a list, and a systemd drop-in that keeps Ollama off the network. CI
   installs them on Ubuntu 24.04 and 26.04 and tries to get past them.
-
-### Security
-
-- The desktop app on Linux uses `zbus` 5.19.3 (was 5.19.2), which fixes RUSTSEC-2026-0752: a
-  service on the D-Bus message bus could stop answering until it was restarted. Nothing could
-  be read or changed through it. The command line tool and the apps for macOS and Windows do
-  not contain `zbus`.
-- The macOS programs are compiled without a network, as the Linux ones already were: once the
-  locked crates are downloaded, a dependency's build script can neither fetch anything nor
-  send anything away. Windows has nothing comparable for a build, so its programs are still
-  compiled with one.
 
 ### Changed
 
@@ -53,6 +44,17 @@ version (`catalogue.rs`, currently `2027.01.01`).
   and IPv6 and IPv4 take turns.
 - `docs/verify-downloads.md` said that `sait.exe` still works when Microsoft Defender's rule
   against unknown programs blocks the desktop app. The rule can block both.
+
+### Security
+
+- The desktop app on Linux uses `zbus` 5.19.3 (was 5.19.2), which fixes RUSTSEC-2026-0752: a
+  service on the D-Bus message bus could stop answering until it was restarted. Nothing could
+  be read or changed through it. The command line tool and the apps for macOS and Windows do
+  not contain `zbus`.
+- The macOS programs are compiled without a network, as the Linux ones already were: once the
+  locked crates are downloaded, a dependency's build script can neither fetch anything nor
+  send anything away. Windows has nothing comparable for a build, so its programs are still
+  compiled with one.
 
 ## [0.1.3] - 2026-12-31
 
