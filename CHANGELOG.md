@@ -13,6 +13,10 @@ version (`catalogue.rs`, currently `2026.12.31`).
   service on the D-Bus message bus could stop answering until it was restarted. Nothing could
   be read or changed through it. The command line tool and the apps for macOS and Windows do
   not contain `zbus`.
+- The macOS programs are compiled without a network, as the Linux ones already were: once the
+  locked crates are downloaded, a dependency's build script can neither fetch anything nor
+  send anything away. Windows has nothing comparable for a build, so its programs are still
+  compiled with one.
 
 ### Changed
 

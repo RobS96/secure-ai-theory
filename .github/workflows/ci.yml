@@ -79,17 +79,25 @@ jobs:
       - name: Format
         run: cargo fmt --all --check
 
-      - name: Clippy
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      # Once the crates are here, nothing that compiles or tests them needs a
+      # network, so on Linux and macOS nothing gets one. A build script, a
+      # macro or a test that tries to reach another machine fails.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked
 
-      - name: Test
-        run: cargo test --locked --workspace
+      - name: Clippy, without a network
+        shell: bash
+        run: .github/offline.sh cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+
+      - name: Test, without a network
+        shell: bash
+        run: .github/offline.sh cargo test --locked --offline --workspace
 
       - name: Docs
         if: runner.os == 'Linux'
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --locked --workspace --no-deps --document-private-items
+        run: .github/offline.sh cargo doc --locked --offline --workspace --no-deps --document-private-items
 
       # The checker on the runner itself: every check must run to an outcome
       # (a FAIL on a CI image is expected and not an error; a crash is).
@@ -121,9 +129,10 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-      - name: Build and self-test with --features fips
+      - name: Build and self-test with --features fips, without a network
         run: |
-          cargo build --locked --release -p secure-ai-theory --features fips
+          cargo fetch --locked
+          .github/offline.sh cargo build --locked --offline --release -p secure-ai-theory --features fips
           ./target/release/sait self-test
 
   # Line and region coverage of the library and CLI (the code that reads
@@ -472,6 +481,8 @@ jobs:
 
       # The C runtime goes into the programs. Otherwise they need
       # VCRUNTIME140.dll, which a PC has only if another program installed it.
+      # This build has a network, unlike the other two: Windows has nothing
+      # to take it from a command line program.
       - name: Build
         if: runner.os == 'Windows'
         env:
@@ -499,8 +510,10 @@ jobs:
         run: |
           set -euo pipefail
           rustup target add x86_64-apple-darwin aarch64-apple-darwin
-          cargo build --locked --workspace --release --target x86_64-apple-darwin
-          cargo build --locked --workspace --release --target aarch64-apple-darwin
+          cargo fetch --locked
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            .github/offline.sh cargo build --locked --offline --workspace --release --target "$target"
+          done
           mkdir -p target/release
           for bin in sait sait-gui; do
             lipo -create target/x86_64-apple-darwin/release/$bin target/aarch64-apple-darwin/release/$bin \
