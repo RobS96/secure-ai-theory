@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Servers and probes for tests/egress/run.sh.
 
-net.py outside RECORD CERT KEY  the servers "on the Internet"; each visit is one line
-net.py serve PORT               a small web server on every address of this machine
-net.py model                    a stand-in for Ollama that connects out when asked
-net.py tcp ADDRESS PORT         one connection attempt: open, refused or no answer
-net.py udp ADDRESS PORT NAME    one DNS question: sent or refused
-net.py ping ADDRESS             one ping: answered, refused or no answer
-net.py hold ADDRESS PORT FILE   a connection that is used again once FILE exists
+net.py outside RECORD CERT KEY RESOLVER
+                               the servers "on the Internet"; each visit is one line.
+                               RESOLVER is the address that DNS questions go to
+net.py serve PORT              a small web server on every address of this machine
+net.py model                   a stand-in for Ollama that connects out when asked
+net.py tcp ADDRESS PORT        one connection attempt: open, refused or no answer
+net.py udp ADDRESS PORT NAME   one DNS question: sent or refused
+net.py ping ADDRESS            one ping: answered, refused or no answer
+net.py hold ADDRESS PORT FILE  a connection that is used again once FILE exists
 """
 
 import errno
@@ -127,11 +129,10 @@ def listen(port, visit, record=None, tls=None):
     threading.Thread(target=accept, daemon=True).start()
 
 
-def questions(record):
+def questions(record, resolver):
     """Write down the name in every DNS question, and answer none."""
-    with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as sock:
-        sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
-        sock.bind(("::", 53))
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.bind((resolver, 53))
         while True:
             packet = sock.recv(4096)
             labels, at = [], 12
@@ -141,7 +142,7 @@ def questions(record):
             record.add("udp", 53, ".".join(labels))
 
 
-def outside(path, certificate, key):
+def outside(path, certificate, key, resolver):
     record = Record(path)
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(certificate, key)
@@ -149,7 +150,7 @@ def outside(path, certificate, key):
     listen(443, web, record, tls)
     listen(8443, web, record, tls)
     listen(7, echo, record)
-    questions(record)
+    questions(record, resolver)
 
 
 class Model(http.server.BaseHTTPRequestHandler):

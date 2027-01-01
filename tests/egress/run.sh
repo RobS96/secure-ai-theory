@@ -139,7 +139,7 @@ HOSTS
 background=()
 trap 'kill "${background[@]}" 2>/dev/null || true' EXIT
 ip netns exec outside python3 -I "$lab/net.py" outside "$record" "$lab/cert.pem" "$lab/key.pem" \
-    >"$lab/outside.log" 2>&1 &
+    192.0.2.53 >"$lab/outside.log" 2>&1 &
 background+=($!)
 # Another program on this machine, which the agent has no business with.
 as nobody python3 -I "$lab/net.py" serve 18080 >"$lab/serve.log" 2>&1 &
