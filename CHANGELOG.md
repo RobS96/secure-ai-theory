@@ -7,6 +7,13 @@ version (`catalogue.rs`, currently `2026.12.31`).
 
 ## [Unreleased]
 
+### Security
+
+- The desktop app on Linux uses `zbus` 5.19.3 (was 5.19.2), which fixes RUSTSEC-2026-0752: a
+  service on the D-Bus message bus could stop answering until it was restarted. Nothing could
+  be read or changed through it. The command line tool and the apps for macOS and Windows do
+  not contain `zbus`.
+
 ### Changed
 
 - The MITRE ATLAS mappings are checked against release 2026.12 (was 2026.11). Every
@@ -21,6 +28,8 @@ version (`catalogue.rs`, currently `2026.12.31`).
   that address never answers, on a network with broken IPv6 for example, the working IPv4
   address was never tried and every web check was skipped. The addresses now share the limit,
   and IPv6 and IPv4 take turns.
+- `docs/verify-downloads.md` said that `sait.exe` still works when Microsoft Defender's rule
+  against unknown programs blocks the desktop app. The rule can block both.
 
 ## [0.1.3] - 2026-12-31
 
