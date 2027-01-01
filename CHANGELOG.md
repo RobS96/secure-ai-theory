@@ -3,9 +3,22 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). The control catalogue has its own calendar
-version (`catalogue.rs`, currently `2026.12.31`).
+version (`catalogue.rs`, currently `2027.01.01`).
 
 ## [Unreleased]
+
+### Added
+
+- Control SAI-O-14, "Agent network egress": agents, their tools and local model servers
+  connect only where a task needs them to, and something outside the agent enforces it.
+  The catalogue is now version `2027.01.01` and has 39 controls.
+- Check SAIT-OVL-03. It reports whether Codex gives its commands network access and, on
+  Linux, whether the limits below are in force and whether Ollama's service may connect
+  out.
+- Network limits for AI agents on Linux, with a guide (`configs/agents/egress.md`): an
+  nftables rule for the account that agents run under, a Squid proxy that passes HTTPS only
+  to the hosts on a list, and a systemd drop-in that keeps Ollama off the network. CI
+  installs them on Ubuntu 24.04 and 26.04 and tries to get past them.
 
 ### Security
 
@@ -20,11 +33,17 @@ version (`catalogue.rs`, currently `2026.12.31`).
 
 ### Changed
 
+- The Claude Code files in `configs/agents/` set `failIfUnavailable`: where the command
+  sandbox cannot start, Claude Code now stops. It went on without the sandbox before. This
+  affects native Windows, Linux without `bubblewrap` and `socat`, and Ubuntu 24.04 and later
+  until AppArmor allows `bubblewrap`.
+- `claude-code/managed-settings.json` lets sandboxed commands reach only the hosts in
+  `allowedDomains`. Replace the placeholder before you deploy it. The switches that would
+  loosen the sandbox are held off.
 - The MITRE ATLAS mappings are checked against release 2026.12 (was 2026.11). Every
   technique cited until now is still there. Four controls gain one: SAI-C-05
   (AML.T0155), SAI-C-10 (AML.T0154), SAI-O-01 and SAI-O-13 (AML.T0157). The reasons are in
-  `docs/research/2026-12-31-atlas-release-check.md`. The catalogue is now version
-  `2026.12.31`.
+  `docs/research/2026-12-31-atlas-release-check.md`.
 
 ### Fixed
 

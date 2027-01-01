@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use super::parse::{self, Listener};
-use crate::model::Outcome;
+use crate::model::{Outcome, Status};
 use crate::probe::{self, DEFAULT_TIMEOUT};
 
 fn read(path: &str) -> Option<String> {
@@ -130,6 +130,34 @@ pub fn listeners() -> Result<Vec<Listener>, String> {
     } else {
         Err("/proc/net/tcp is not readable".into())
     }
+}
+
+/// The units that limit outgoing connections, as far as they are installed.
+pub fn egress_units() -> Vec<(Status, String)> {
+    let show = |properties, unit| tool("systemctl", &["show", properties, unit]);
+    let agents = show(
+        "--property=LoadState,ActiveState",
+        "secure-ai-egress.service",
+    )
+    .and_then(|s| super::judge_egress_unit(&s, egress_rule(&s)));
+    let ollama = show(
+        "--property=LoadState,IPAddressDeny,IPAddressAllow",
+        "ollama.service",
+    )
+    .and_then(|s| super::judge_ollama_unit(&s));
+    agents.into_iter().chain(ollama).collect()
+}
+
+/// Whether the rule of secure-ai-egress.service is loaded; `None` when only root can
+/// tell. Asks only where the unit is installed: `nft` can make the kernel load its
+/// module, and `sait` changes nothing.
+fn egress_rule(show: &str) -> Option<bool> {
+    if parse::systemd_property(show, "LoadState") != Some("loaded") {
+        return None;
+    }
+    let list = ["list", "table", "inet", "secure_ai_egress"];
+    let out = probe::run_first(&["/usr/sbin/nft", "nft"], &list, DEFAULT_TIMEOUT).ok()?;
+    parse::nft_table_present(out.ok(), &out.stderr)
 }
 
 pub fn fips_mode() -> Outcome {

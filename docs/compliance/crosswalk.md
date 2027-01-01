@@ -4,7 +4,7 @@
 
 # Control crosswalk
 
-Catalogue version 2026.12.31: 38 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
+Catalogue version 2027.01.01: 39 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
 
 Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.0 · OWASP Top 10 for LLM Applications 2026 · OWASP Top 10 for Agentic Applications 2026 · MITRE ATLAS (release 2026.12) · ETSI EN 304 223 V2.1.1 principles · automated `sait` checks.
 
@@ -44,6 +44,7 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 | SAI-O-11 | **Hidden-context hygiene** — Assume system prompts, tool descriptions and other hidden context will leak: keep secrets and authorization logic out of them and enforce policy in code outside the model. | AC-3, SI-15 | PR.DS | MANAGE | LLM08:2026 | — | AML.T0085.003 | P2 | — |
 | SAI-O-12 | **Local model server exposure** — Bind local inference servers (Ollama, LM Studio, llama.cpp, vLLM and the like) to loopback, and require authentication at a reverse proxy for any remote use. | SC-7, CM-7 | PR.IR | MANAGE | LLM06:2026, LLM02:2026 | — | AML.T0040 | P6 | SAIT-OVL-01 |
 | SAI-O-13 | **Adversarial testing** — Test each AI system against prompt injection, jailbreak, data-exfiltration and tool-misuse scenarios before release and after significant change, and track every finding to closure. | CA-8, SA-11, RA-5 | ID.IM, ID.RA | MEASURE | LLM01:2026 | ASI01 | AML.T0054, AML.T0051, AML.T0157 | P9 | — |
+| SAI-O-14 | **Agent network egress** — Deny outbound connections from AI agents, their tools and local model servers by default; allow only the destinations each task needs, enforce the limit outside the agent's own process, and log what is refused. | AC-4, SC-7(5), SC-7(10), SI-4(4) | PR.IR, DE.CM | MANAGE | LLM02:2026, LLM03:2026 | ASI02, ASI05, ASI10 | AML.T0025, AML.T0072, AML.T0086, AML.T0108 | P6 | SAIT-OVL-03 |
 
 ## Underlay (en-GB)
 
@@ -66,17 +67,18 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 - **SAI-C-01**: CycloneDX 1.7 (ECMA-424 2nd ed.)
 - **SAI-C-02**: FIPS 199; EU AI Act Art. 6 and Annex III
 - **SAI-C-08**: NSA AISC: MCP security design considerations (May 2026)
-- **SAI-C-09**: Five Eyes: Careful Adoption of Agentic AI Services (May 2026)
+- **SAI-C-09**: Five Eyes: Careful Adoption of Agentic AI Services (May 2026, revised December 2026)
 - **SAI-C-12**: SLSA; OpenSSF model signing
 - **SAI-C-13**: ISO/IEC 42001:2023
 - **SAI-O-01**: CaMeL (arXiv:2503.18813); Design patterns for securing LLM agents (arXiv:2506.08837)
 - **SAI-O-02**: sait scan-text; CVE-2021-42574 (Trojan Source)
-- **SAI-O-04**: Five Eyes: Careful Adoption of Agentic AI Services (May 2026)
+- **SAI-O-04**: Five Eyes: Careful Adoption of Agentic AI Services (May 2026, revised December 2026)
 - **SAI-O-06**: RFC 9421; draft-ietf-webbotauth-httpsig-protocol; OWASP Automated Threats to Web Applications
 - **SAI-O-07**: RFC 9309; draft-ietf-aipref-vocab; draft-ietf-aipref-attach
 - **SAI-O-08**: RFC 9116; RFC 6797
 - **SAI-O-10**: RFC 9421; MCP authorization (OAuth 2.1)
 - **SAI-O-13**: NIST AI 100-2 E2025
+- **SAI-O-14**: NCSC: Managing the cyber risk of agentic AI (August 2026); Five Eyes: Careful Adoption of Agentic AI Services (May 2026, revised December 2026)
 - **SAI-U-01**: CNSA 2.0; FIPS 203; FIPS 204; NIST SP 800-208
 - **SAI-U-02**: NIST IR 8547; RFC 8446
 - **SAI-U-03**: OpenSSH 10.0 release notes

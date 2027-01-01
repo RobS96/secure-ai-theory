@@ -43,3 +43,6 @@ Run `sait check`. Some checks read files only root can read and show SKIP otherw
   to `127.0.0.1`, and put an authenticating proxy in front if other machines need them.
 - **Agents (SAI-O-04).** Run coding agents with their sandbox on, or inside a container
   or virtual machine, and keep their configuration in `configs/agents/` form.
+- **Network limits (SAI-O-14).** Give agents an account of their own that reaches only an
+  allow-list proxy and the local model. `configs/agents/egress.md` has the steps, and
+  `60-no-egress.conf` takes Ollama off the network once its models are pulled.

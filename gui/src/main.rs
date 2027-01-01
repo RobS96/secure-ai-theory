@@ -974,7 +974,7 @@ impl App {
         para(
             ui,
             &self.settings,
-            "The 38 controls of the Secure AI model. Each one says what to do; the mappings show where the same requirement appears in published frameworks.",
+            "The 39 controls of the Secure AI model. Each one says what to do; the mappings show where the same requirement appears in published frameworks.",
         );
         ui.horizontal_wrapped(|ui| {
             let t = look::body(ui, &self.settings, "All layers");

@@ -18,7 +18,8 @@ each tool description as untrusted input (ASI01, SAI-O-01).
       server (audience-bound); the server must not forward your token to other
       services. No long-lived keys in configuration files.
 - [ ] **Network**: a local (stdio) server needs no network unless its job is
-      network access; remote servers use TLS 1.3.
+      network access; remote servers use TLS 1.3. An agent's sandbox often does not
+      cover the servers it starts: [`egress.md`](egress.md) limits the whole account.
 
 ## While running
 

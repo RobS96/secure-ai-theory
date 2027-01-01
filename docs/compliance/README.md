@@ -1,6 +1,6 @@
 # Compliance and its limits
 
-Secure AI Theory maps each of its 38 controls to the published frameworks that ask for
+Secure AI Theory maps each of its 39 controls to the published frameworks that ask for
 the same thing. The mappings help you answer "which of our obligations does this
 cover?" They do not replace an assessment.
 
