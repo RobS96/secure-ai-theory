@@ -1,0 +1,29 @@
+# Secure AI Theory: loads the agent egress rules at start-up, before the network
+# (SAI-O-14). Install to /etc/systemd/system/, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now secure-ai-egress
+# Steps, test and limits: configs/agents/egress.md.
+[Unit]
+Description=Network limits for AI agent accounts
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+# nftables.service empties the whole rule set when it starts, stops or reloads. Load
+# after it, and again whenever it restarts or reloads.
+After=nftables.service
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/secure-ai-egress.nft
+ExecReload=/usr/sbin/nft -f /etc/nftables.d/secure-ai-egress.nft
+# Name the table before deleting it, so that stopping also works after someone has
+# emptied the rule set by hand.
+ExecStop=/usr/sbin/nft "table inet secure_ai_egress; delete table inet secure_ai_egress"
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=sysinit.target

@@ -16,7 +16,21 @@
   "allowManagedMcpServersOnly": true,
   "sandbox": {
     "enabled": true,
-    "allowUnsandboxedCommands": false
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "enableWeakerNestedSandbox": false,
+    "enableWeakerNetworkIsolation": false,
+    "allowAppleEvents": false,
+    "filesystem": {
+      "disabled": false
+    },
+    "network": {
+      "allowManagedDomainsOnly": true,
+      "allowedDomains": [
+        "example.com"
+      ],
+      "allowAllUnixSockets": false
+    }
   },
   "enableAllProjectMcpServers": false,
   "cleanupPeriodDays": 14

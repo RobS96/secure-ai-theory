@@ -1,0 +1,53 @@
+#!/usr/sbin/nft -f
+# Secure AI Theory: no open network for an AI agent's account (SAI-O-14).
+#
+# Processes of the account `ai-agent` may connect to the local ports listed below and
+# to nothing else. Everyone else on the machine is unaffected. The rule looks at the
+# account that sends, so the agent cannot switch it off the way it could change its
+# own settings.
+#
+# Install to /etc/nftables.d/ and load with systemd/secure-ai-egress.service.
+# Steps, test and limits: configs/agents/egress.md.
+
+# The accounts that agents run under. Each must exist, or loading fails and nothing
+# is limited.
+define agent_users = { ai-agent }
+
+# The local services an agent may reach, on 127.0.0.1 and ::1 only:
+#   3128   the allow-list proxy (squid/secure-ai-egress.conf)
+#   11434  Ollama
+# For an agent that uses only the local model, remove 3128. For a server that the agent
+# starts and then connects to itself, add its port.
+define agent_ports = { 3128, 11434 }
+
+# Replace the table in one step. It is separate from the tables of ufw, firewalld and
+# Docker, and its refusals hold whatever those accept.
+table inet secure_ai_egress
+delete table inet secure_ai_egress
+
+table inet secure_ai_egress {
+	chain output {
+		type filter hook output priority filter; policy accept;
+
+		# Name the accounts to limit, not the ones to spare: packets that the kernel
+		# sends for itself belong to no account, and the opposite rule refuses them.
+		meta skuid $agent_users jump agent
+	}
+
+	chain agent {
+		# A server that the agent runs may answer visitors on this machine, such as
+		# your browser. Replies to other machines do not leave through lo, so nobody
+		# else reaches such a server.
+		oif lo ct direction reply accept
+
+		# Match the address and not `oif lo`, which also carries connections to this
+		# machine's other addresses. 127.0.0.53, the resolver, is left out on
+		# purpose: names can carry data out, and the proxy resolves them itself.
+		ip daddr 127.0.0.1 tcp dport $agent_ports accept
+		ip6 daddr ::1 tcp dport $agent_ports accept
+
+		# Connections that were open before this table was loaded end here too.
+		limit rate 10/minute burst 20 packets log prefix "sait-egress refused: " flags skuid
+		counter reject with icmpx type admin-prohibited
+	}
+}

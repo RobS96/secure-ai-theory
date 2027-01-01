@@ -11,10 +11,10 @@ management tooling.
 | [`macos/`](macos/) | macOS 15 and 26 | Configuration profile + declarative (DDM) JSON | `sait check` |
 | [`ios/`](ios/) | iOS and iPadOS 18 and 26 | Configuration profile + DDM JSON | MDM inventory |
 | [`windows/`](windows/) | Windows 11 24H2 and later | `.reg` (same keys as Intune and Group Policy) | `sait check` |
-| [`linux/`](linux/) | Debian, Ubuntu, Fedora, RHEL | OpenSSL, OpenSSH, sysctl, systemd drop-ins | `sait check` |
+| [`linux/`](linux/) | Debian, Ubuntu, Fedora, RHEL | OpenSSL, OpenSSH, sysctl, systemd, nftables, Squid | `sait check` |
 | [`android/`](android/) | Android 12 and later (some fields 15+) | Android Management API policy JSON | EMM compliance report |
 | [`edge/`](edge/) | Websites and AI APIs | robots.txt, security.txt, nginx, Caddy, Cloudflare | `sait site` |
-| [`agents/`](agents/) | Claude Code, Codex, MCP servers | JSON, TOML, checklist | `sait check` |
+| [`agents/`](agents/) | Claude Code, Codex, MCP servers | JSON, TOML, checklist, network guide | `sait check` |
 
 ## Validation in CI
 
@@ -24,6 +24,8 @@ Every pull request checks that:
   payload has `PayloadVersion` 1;
 - every JSON and TOML file parses;
 - `nginx -t` accepts the nginx file;
+- the network limits for agents hold against real traffic, on Ubuntu 24.04 and 26.04
+  (when they change, and weekly);
 - each `.reg` file starts with the registry editor header.
 
 The desktop app (`sait-gui`) embeds every file in this folder, and a test fails when a

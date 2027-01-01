@@ -33,6 +33,7 @@ applications, MITRE ATLAS, ETSI EN 304 223 and the IETF.
 | SAI-O-11 | Assume hidden context leaks; keep secrets out of it |
 | SAI-O-12 | Local model servers listen on loopback only |
 | SAI-O-13 | Test against prompt injection and tool misuse before and after release |
+| SAI-O-14 | Agents and model servers connect only where their task needs them to |
 
 ## Two guides
 
@@ -47,6 +48,7 @@ applications, MITRE ATLAS, ETSI EN 304 223 and the IETF.
 |---|---|---|
 | SAIT-OVL-01 | Local model servers (Ollama, LM Studio and others) bound to loopback | SAI-O-12 |
 | SAIT-OVL-02 | Agent settings keep approval prompts and sandboxing | SAI-O-04 |
+| SAIT-OVL-03 | Codex commands have no network; on Linux, the limits on the agents' account and on Ollama are in force | SAI-O-14 |
 | SAIT-SITE-OVL-01 | A site's robots.txt groups for AI crawlers and its Content-Usage line | SAI-O-07 |
 | SAIT-SITE-OVL-02 | A site's security.txt, with a current Expires field | SAI-O-08 |
 | SAIT-SITE-OVL-03 | HSTS, Content-Security-Policy and the other hardening headers | SAI-O-08 |

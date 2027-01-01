@@ -136,6 +136,14 @@ pub static CHECKS: &[Check] = &[
         run: agent_approval_mode,
     },
     Check {
+        id: "SAIT-OVL-03",
+        layer: Layer::Overlay,
+        title: "Agents and model servers have no open network access",
+        controls: &["SAI-O-14"],
+        remediation: "Keep network_access = false for Codex; run agents under an account of their own, limited by the secure-ai-egress rule and an allow-list proxy; and take Ollama off the network with 60-no-egress.conf (configs/agents/egress.md).",
+        run: agent_egress,
+    },
+    Check {
         id: "SAIT-UND-01",
         layer: Layer::Underlay,
         title: "OpenSSL on PATH supports ML-KEM",
@@ -656,6 +664,153 @@ fn agent_approval_mode(ctx: &Context) -> Outcome {
     judge_agent_settings(&found)
 }
 
+/// Judge whether the commands that Codex runs may use the network, from its
+/// `config.toml`. Codex switches it off unless a setting says otherwise.
+#[must_use]
+pub fn judge_codex_network(config: &str) -> (Status, String) {
+    // An explicit permissions profile replaces [sandbox_workspace_write] and brings
+    // network rules of its own.
+    if let Some(profile) = parse::toml_top_level_string(config, "default_permissions") {
+        return (
+            Status::Info,
+            format!(
+                "Codex: the permissions profile \"{profile}\" decides; its network rules are not read here"
+            ),
+        );
+    }
+    let mode = parse::toml_top_level_string(config, "sandbox_mode");
+    let access = parse::toml_table_bool(config, "sandbox_workspace_write", "network_access");
+    let (status, text) = match (mode.as_deref(), access) {
+        (Some("danger-full-access"), _) => (
+            Status::Warn,
+            "Codex: commands run without a sandbox and connect anywhere (see SAIT-OVL-02)",
+        ),
+        (Some("read-only"), _) => (
+            Status::Pass,
+            "Codex: commands have no network in the read-only sandbox",
+        ),
+        (_, Some(true)) => (
+            Status::Warn,
+            "Codex: network_access = true, so commands connect anywhere",
+        ),
+        (_, Some(false)) => (Status::Pass, "Codex: network_access = false"),
+        (_, None) => (
+            Status::Pass,
+            "Codex: network_access is not set, and off by default",
+        ),
+    };
+    (status, text.to_owned())
+}
+
+/// Judge the limits of Ollama's systemd unit from `systemctl show` (`LoadState`,
+/// `IPAddressDeny`, `IPAddressAllow`). `None` when there is no such unit.
+///
+/// An open unit is information, not a warning: Ollama needs the network to fetch models.
+#[must_use]
+pub fn judge_ollama_unit(show: &str) -> Option<(Status, String)> {
+    let property = |name| parse::systemd_property(show, name);
+    if property("LoadState") != Some("loaded") {
+        return None;
+    }
+    let blocks = |name| property(name).unwrap_or_default().split_whitespace();
+    let denied: Vec<&str> = blocks("IPAddressDeny").collect();
+    if !(denied.contains(&"0.0.0.0/0") && denied.contains(&"::/0")) {
+        return Some((
+            Status::Info,
+            "ollama.service: may connect anywhere, which it needs only to fetch models and for its cloud features".to_owned(),
+        ));
+    }
+    let beyond: Vec<&str> = blocks("IPAddressAllow")
+        .filter(|b| !parse::is_loopback_block(b))
+        .collect();
+    if !beyond.is_empty() {
+        return Some((
+            Status::Info,
+            format!("ollama.service: may connect to {}", beyond.join(" ")),
+        ));
+    }
+    // 127.0.0.0/8, which systemd also calls `localhost`, includes 127.0.0.53.
+    let resolver = blocks("IPAddressAllow").any(|b| b.starts_with("127.") && b != "127.0.0.1/32");
+    let note = if resolver {
+        ", which includes the local resolver: names can still carry data out"
+    } else {
+        ""
+    };
+    Some((
+        Status::Pass,
+        format!("ollama.service: reaches loopback only{note}"),
+    ))
+}
+
+/// Judge the unit that limits the agents' account
+/// (`configs/linux/systemd/secure-ai-egress.service`) from `systemctl show`
+/// (`LoadState`, `ActiveState`) and from whether its rule is loaded (`None` when only
+/// root can tell). `None` when the unit is not installed.
+#[must_use]
+pub fn judge_egress_unit(show: &str, rule: Option<bool>) -> Option<(Status, String)> {
+    let property = |name| parse::systemd_property(show, name);
+    if property("LoadState") != Some("loaded") {
+        return None;
+    }
+    let (status, text) = match (property("ActiveState"), rule) {
+        // systemd does not notice when somebody empties the rule set.
+        (Some("active" | "reloading"), Some(false)) => (
+            Status::Fail,
+            "secure-ai-egress.service: active, but its rule is gone, so the agents' account connects anywhere (`sudo systemctl reload-or-restart secure-ai-egress` loads it again)",
+        ),
+        (Some("active" | "reloading"), Some(true)) => (
+            Status::Pass,
+            "secure-ai-egress.service: active, and its rule is loaded",
+        ),
+        (Some("active" | "reloading"), None) => (
+            Status::Pass,
+            "secure-ai-egress.service: active (`sudo sait check` also looks at the rule itself)",
+        ),
+        (Some("failed"), _) => (
+            Status::Fail,
+            "secure-ai-egress.service: failed, so the agents' account connects anywhere (`systemctl status secure-ai-egress` says why)",
+        ),
+        _ => (
+            Status::Warn,
+            "secure-ai-egress.service: installed but not active, so the agents' account connects anywhere",
+        ),
+    };
+    Some((status, text.to_owned()))
+}
+
+/// Combine what was found about outgoing connections; the worst finding decides.
+#[must_use]
+pub fn judge_egress(found: &[(Status, String)]) -> Outcome {
+    let Some(worst) = found.iter().map(|(status, _)| *status).max() else {
+        return Outcome::info(
+            "nothing to read: no Codex settings, Ollama service or secure-ai-egress unit",
+        );
+    };
+    let summary = match worst {
+        Status::Pass => "outgoing connections are limited everywhere this check can read",
+        Status::Info | Status::Skip => "not every outgoing connection is limited or readable",
+        Status::Warn => "an agent can connect anywhere",
+        Status::Fail => "the limit on the agents' account is not in force",
+    };
+    Outcome::new(worst, summary).details(
+        found
+            .iter()
+            .map(|(status, line)| format!("{} {line}", status.as_str())),
+    )
+}
+
+fn agent_egress(ctx: &Context) -> Outcome {
+    let mut found = Vec::new();
+    if let Some(home) = ctx.home.as_deref()
+        && let Some(config) = probe::read_text(&home.join(".codex/config.toml"), 1 << 20)
+    {
+        found.push(judge_codex_network(&config));
+    }
+    #[cfg(target_os = "linux")]
+    found.extend(linux::egress_units());
+    judge_egress(&found)
+}
+
 fn openssl_pq() -> Outcome {
     match probe::run("openssl", &["version"], DEFAULT_TIMEOUT) {
         Err(probe::ProbeError::NotFound) => Outcome::skip("no `openssl` on PATH"),
@@ -983,6 +1138,142 @@ mod tests {
                 .any(|d| d.contains("approvals_reviewer")),
             "{:?}",
             unset.details
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn codex_network_judgement() {
+        let status = |config: &str| judge_codex_network(config).0;
+        // Off by default, and off when it says so.
+        assert_eq!(status(""), Status::Pass);
+        assert_eq!(status("sandbox_mode = \"workspace-write\"\n"), Status::Pass);
+        assert_eq!(
+            status("[sandbox_workspace_write]\nnetwork_access = false\n"),
+            Status::Pass
+        );
+        assert_eq!(
+            status("[sandbox_workspace_write]\nnetwork_access = true\n"),
+            Status::Warn
+        );
+        // The setting belongs to the workspace-write sandbox only.
+        let text =
+            "sandbox_mode = \"read-only\"\n[sandbox_workspace_write]\nnetwork_access = true\n";
+        assert_eq!(status(text), Status::Pass);
+        assert_eq!(
+            status("sandbox_mode = \"danger-full-access\"\n"),
+            Status::Warn
+        );
+        // A permissions profile replaces that setting, and has network rules of its own.
+        let text =
+            "default_permissions = \"mine\"\n[sandbox_workspace_write]\nnetwork_access = true\n";
+        let (found, line) = judge_codex_network(text);
+        assert_eq!(found, Status::Info);
+        assert!(line.contains("\"mine\""), "{line}");
+    }
+
+    #[test]
+    fn model_server_unit_judgement() {
+        let judge = |load: &str, deny: &str, allow: &str| {
+            judge_ollama_unit(&format!(
+                "LoadState={load}\nIPAddressAllow={allow}\nIPAddressDeny={deny}\n"
+            ))
+        };
+        let status = |deny, allow| judge("loaded", deny, allow).map(|(s, _)| s);
+        let (all, local) = ("::/0 0.0.0.0/0", "127.0.0.1/32 ::1/128");
+        assert_eq!(status(all, local), Some(Status::Pass));
+        assert_eq!(status(all, ""), Some(Status::Pass));
+        assert_eq!(status("", ""), Some(Status::Info));
+        // One address family left open is open.
+        assert_eq!(status("0.0.0.0/0", local), Some(Status::Info));
+        let (found, line) = judge("loaded", all, "127.0.0.1/32 192.168.0.0/16").unwrap();
+        assert_eq!(found, Status::Info);
+        assert!(
+            line.contains("192.168.0.0/16") && !line.contains("127.0.0.1"),
+            "{line}"
+        );
+        // All of 127.0.0.0/8 includes the resolver, so names can still carry data out.
+        let (found, line) = judge("loaded", all, "127.0.0.0/8 ::1/128").unwrap();
+        assert_eq!(found, Status::Pass);
+        assert!(line.contains("resolver"), "{line}");
+        assert!(!judge("loaded", all, local).unwrap().1.contains("resolver"));
+        // No such service, or systemd is not running.
+        assert_eq!(judge("not-found", "", ""), None);
+        assert_eq!(judge_ollama_unit(""), None);
+    }
+
+    #[test]
+    fn egress_unit_judgement() {
+        let judge = |state: &str, rule| {
+            judge_egress_unit(&format!("LoadState=loaded\nActiveState={state}\n"), rule)
+                .map(|(status, _)| status)
+        };
+        for state in ["active", "reloading"] {
+            assert_eq!(judge(state, Some(true)), Some(Status::Pass));
+            // Only root can look at the rule itself.
+            assert_eq!(judge(state, None), Some(Status::Pass));
+            // Someone emptied the rule set, and systemd does not know.
+            assert_eq!(judge(state, Some(false)), Some(Status::Fail));
+        }
+        // Installed, and not limiting anything: this must not go unnoticed.
+        for rule in [None, Some(false)] {
+            assert_eq!(judge("failed", rule), Some(Status::Fail));
+            assert_eq!(judge("inactive", rule), Some(Status::Warn));
+        }
+        let absent = "LoadState=not-found\nActiveState=inactive\n";
+        assert_eq!(judge_egress_unit(absent, Some(false)), None);
+        assert_eq!(judge_egress_unit("", None), None);
+    }
+
+    #[test]
+    fn egress_judgement_takes_the_worst() {
+        let line = |s: Status| (s, format!("line {s}"));
+        assert_eq!(judge_egress(&[]).status, Status::Info);
+        for (found, expected) in [
+            (vec![Status::Pass, Status::Pass], Status::Pass),
+            (vec![Status::Pass, Status::Info], Status::Info),
+            (vec![Status::Warn, Status::Info], Status::Warn),
+            (vec![Status::Fail, Status::Warn], Status::Fail),
+        ] {
+            let lines: Vec<_> = found.iter().copied().map(line).collect();
+            let outcome = judge_egress(&lines);
+            assert_eq!(outcome.status, expected);
+            assert_eq!(outcome.details.len(), found.len());
+            assert!(outcome.details[0].starts_with(found[0].as_str()));
+        }
+    }
+
+    #[test]
+    fn codex_network_in_a_fixture_home() {
+        let dir = std::env::temp_dir().join(format!("sait-test-egress-{}", std::process::id()));
+        let codex = dir.join(".codex");
+        std::fs::create_dir_all(&codex).unwrap();
+        let ctx = Context {
+            home: Some(dir.clone()),
+            env_names: vec![],
+        };
+        let config = codex.join("config.toml");
+        std::fs::write(
+            &config,
+            "[sandbox_workspace_write]\nnetwork_access = true\n",
+        )
+        .unwrap();
+        // At least WARN: on Linux this machine's own units count as well.
+        let open = agent_egress(&ctx);
+        assert!(open.status >= Status::Warn, "{open:?}");
+        std::fs::write(
+            &config,
+            include_str!("../../configs/agents/codex/config.toml"),
+        )
+        .unwrap();
+        let shipped = agent_egress(&ctx);
+        assert!(
+            shipped
+                .details
+                .iter()
+                .any(|d| d.starts_with("PASS") && d.contains("Codex")),
+            "{:?}",
+            shipped.details
         );
         std::fs::remove_dir_all(&dir).unwrap();
     }

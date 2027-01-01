@@ -138,7 +138,7 @@ pages are:
 | Check text for hidden characters | Paste or drop text; see and remove hidden characters; copy the cleaned text |
 | Cryptography self-test | `sait self-test` |
 | Recommended settings | Every reference configuration, by platform: read, copy, save a copy, export all |
-| Controls | The 38 controls, searchable and filtered by layer |
+| Controls | The 39 controls, searchable and filtered by layer |
 | Learn | The theory, the layer and platform guides, accessibility and compliance notes |
 | Verify a download | SHA-256 and SHA-512 of a dropped file, compared with a published value |
 

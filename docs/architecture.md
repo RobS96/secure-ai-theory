@@ -22,7 +22,7 @@ front ends over it, so they cannot disagree about a result.
 flowchart TB
     subgraph lib["secure_ai_theory (library, #![forbid(unsafe_code)])"]
         model["model<br/>Layer · Status · Outcome · Finding"]
-        catalogue["catalogue<br/>38 controls + crosswalk<br/>JSON · OSCAL 1.1.3 · Markdown"]
+        catalogue["catalogue<br/>39 controls + crosswalk<br/>JSON · OSCAL 1.1.3 · Markdown"]
         checks["checks<br/>13 host checks<br/>macos · windows · linux · other"]
         probe["probe<br/>fixed programs, no shell,<br/>minimal env, 10 s timeout"]
         site["site<br/>3 GETs over rustls + AWS-LC"]
