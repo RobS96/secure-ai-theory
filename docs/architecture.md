@@ -197,7 +197,7 @@ statement and argument in `controls/catalogue.json` against its layer.
 ## The reasoning model
 
 ```mermaid
-flowchart LR
+flowchart TB
     kind["Each layer's reasoning<br/>src/model.rs"] -->|"names the steps"| gen["sait controls"]
     ctl["Each control's argument<br/>src/catalogue.rs"] --> gen
     gen --> out["catalogue.json · OSCAL ·<br/>an arguments.md per layer"]
