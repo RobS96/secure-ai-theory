@@ -29,9 +29,14 @@ and documentation fixes are all welcome.
    `docs/underlay/` Cambridge (British) English. Each such file starts with a
    `<!-- locale: … -->` line. Other documents use American English.
    `python3 tools/locale_lint.py` checks this.
-5. **Plain language.** Short sentences, everyday words, and a definition the first time a
+5. **Each layer argues in its own way.** Every control in `src/catalogue.rs` has an
+   `argument`: a deductive one in the underlay, an inductive one in the overlay, an
+   abductive one in the core ([ADR 0008](docs/adr/0008-layer-reasoning.md)). An overlay
+   control names cases that a reader can look up. Documents in the layer folders carry a
+   `<!-- reasoning: … -->` line. `python3 tools/reasoning_lint.py` checks the wording.
+6. **Plain language.** Short sentences, everyday words, and a definition the first time a
    technical term appears. The app's plain-language mode depends on it.
-6. **No new dependencies without a reason.** Say why in the pull request. Cryptography comes
+7. **No new dependencies without a reason.** Say why in the pull request. Cryptography comes
    only from `aws-lc-rs`.
 
 ## Development
@@ -43,6 +48,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 python3 tools/locale_lint.py
+python3 tools/reasoning_lint.py
 python3 -m unittest discover -s tools -p 'test_*.py'
 cargo deny --locked check          # needs cargo-deny
 cargo vet check --locked           # needs cargo-vet
@@ -59,6 +65,9 @@ If you change the catalogue (`src/catalogue.rs`), regenerate its exports, or the
 cargo run --locked --bin sait -- controls --json     > controls/catalogue.json
 cargo run --locked --bin sait -- controls --oscal    > controls/oscal-catalog.json
 cargo run --locked --bin sait -- controls --markdown > docs/compliance/crosswalk.md
+for layer in core overlay underlay; do
+  cargo run --locked --bin sait -- controls --arguments --layer $layer > docs/$layer/arguments.md
+done
 ```
 
 CI measures test coverage of the library and CLI with `cargo-llvm-cov` (the "Coverage"

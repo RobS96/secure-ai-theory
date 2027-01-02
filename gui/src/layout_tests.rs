@@ -98,6 +98,54 @@ fn every_guide_and_every_config_renders() {
     }
 }
 
+fn drawn_text(shape: &egui::Shape, out: &mut Vec<String>) {
+    match shape {
+        egui::Shape::Text(t) => out.push(t.galley.text().to_owned()),
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| drawn_text(s, out)),
+        _ => {}
+    }
+}
+
+/// The cards on the Controls page are closed in the frames above, so the
+/// argument inside each one is drawn here, and all of it has to appear.
+#[test]
+fn every_argument_is_drawn_in_full() {
+    let ctx = egui::Context::default();
+    let mut app = loaded_app(Preset::Dyslexia);
+    frames(&mut app, &ctx, SIZES[0], None); // loads the fonts
+    for c in catalogue::CONTROLS {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(SIZES[0].x, 8000.0),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| argument(ui, &app.settings, c));
+        output.textures_delta.clear();
+        let mut drawn = Vec::new();
+        for s in &output.shapes {
+            drawn_text(&s.shape, &mut drawn);
+        }
+        let a = &c.argument;
+        for text in c
+            .layer
+            .reasoning()
+            .labels()
+            .iter()
+            .chain(a.grounds)
+            .chain([&a.conclusion, &a.defeater])
+        {
+            assert!(
+                drawn.iter().any(|d| d.contains(text)),
+                "{}: {text:?} is not drawn",
+                c.id
+            );
+            assert!(control_text(c).contains(text) || c.layer.reasoning().labels().contains(text));
+        }
+    }
+}
+
 #[test]
 fn failed_and_lost_jobs_render() {
     let ctx = egui::Context::default();

@@ -3,8 +3,8 @@
     "uuid": "6f1d7c1e-5a0b-4c3e-9b8e-2d6a7f4c9a11",
     "metadata": {
       "title": "Secure AI Theory control catalogue",
-      "last-modified": "2027-01-01T00:00:00Z",
-      "version": "2027.01.01",
+      "last-modified": "2027-01-02T00:00:00Z",
+      "version": "2027.01.02",
       "oscal-version": "1.1.3"
     },
     "groups": [
@@ -24,6 +24,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -86,6 +91,38 @@
                 "id": "sai-c-01_smt",
                 "name": "statement",
                 "prose": "Maintain an inventory of every AI system, model, dataset, agent, tool and MCP server in use, with owner, version, source and digest, exported as a CycloneDX machine-learning bill of materials."
+              },
+              {
+                "id": "sai-c-01_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-01_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Network logs show calls to a model provider."
+                  },
+                  {
+                    "id": "sai-c-01_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "No inventory entry names that provider for the machine that called it."
+                  },
+                  {
+                    "id": "sai-c-01_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Someone uses an AI system that nobody has recorded."
+                  },
+                  {
+                    "id": "sai-c-01_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A recorded product calls the provider on its own, or the entry exists under another name."
+                  }
+                ]
               }
             ]
           },
@@ -101,6 +138,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -148,6 +190,38 @@
                 "id": "sai-c-02_smt",
                 "name": "statement",
                 "prose": "Categorize each AI system by impact, record its intended and prohibited uses, and repeat the assessment whenever the system, its data or its autonomy changes."
+              },
+              {
+                "id": "sai-c-02_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-02_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The system now reads new data or acts with less approval than before."
+                  },
+                  {
+                    "id": "sai-c-02_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Its risk assessment is older than that change."
+                  },
+                  {
+                    "id": "sai-c-02_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The recorded category describes an earlier system, not the one that is running."
+                  },
+                  {
+                    "id": "sai-c-02_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The assessment foresaw the change and says so."
+                  }
+                ]
               }
             ]
           },
@@ -163,6 +237,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -205,6 +284,38 @@
                 "id": "sai-c-03_smt",
                 "name": "statement",
                 "prose": "Encrypt every device and volume that stores models, prompts, embeddings, logs or training data, with keys held in hardware and recovery keys escrowed by the organization."
+              },
+              {
+                "id": "sai-c-03_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-03_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The operating system reports that disk encryption is on."
+                  },
+                  {
+                    "id": "sai-c-03_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The organization holds the recovery key."
+                  },
+                  {
+                    "id": "sai-c-03_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Someone who takes the device gets no readable data from it."
+                  },
+                  {
+                    "id": "sai-c-03_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Encryption has not finished, the device was taken while unlocked, or the same data sits unencrypted on a backup or an external drive."
+                  }
+                ]
               }
             ]
           },
@@ -220,6 +331,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -257,6 +373,38 @@
                 "id": "sai-c-04_smt",
                 "name": "statement",
                 "prose": "Run a host firewall on every endpoint that runs AI clients, agents or local models, denying unsolicited inbound connections."
+              },
+              {
+                "id": "sai-c-04_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-04_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The firewall reports that it is on."
+                  },
+                  {
+                    "id": "sai-c-04_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A connection attempt from another machine gets no answer."
+                  },
+                  {
+                    "id": "sai-c-04_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The host refuses connections that nobody asked for."
+                  },
+                  {
+                    "id": "sai-c-04_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Another device on the path dropped the attempt, or an exception opens the one port that matters."
+                  }
+                ]
               }
             ]
           },
@@ -272,6 +420,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -319,6 +472,38 @@
                 "id": "sai-c-05_smt",
                 "name": "statement",
                 "prose": "Install security updates for the operating system, AI clients, agents and model runtimes automatically, within defined time limits."
+              },
+              {
+                "id": "sai-c-05_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-05_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Automatic updates are on."
+                  },
+                  {
+                    "id": "sai-c-05_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The installed version is the newest one the vendor offers this machine."
+                  },
+                  {
+                    "id": "sai-c-05_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Published fixes reach this machine without anyone acting."
+                  },
+                  {
+                    "id": "sai-c-05_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The vendor has stopped supporting the machine, so its newest version is an old one, or the agents and model runtimes update by another route."
+                  }
+                ]
               }
             ]
           },
@@ -334,6 +519,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -371,6 +561,38 @@
                 "id": "sai-c-06_smt",
                 "name": "statement",
                 "prose": "Keep secure boot, operating-system integrity protection and code-signing enforcement enabled so agents and model runtimes run on a trustworthy platform."
+              },
+              {
+                "id": "sai-c-06_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-06_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Secure boot and the system's integrity protection report that they are on."
+                  },
+                  {
+                    "id": "sai-c-06_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "No setting or profile turns code-signing checks off."
+                  },
+                  {
+                    "id": "sai-c-06_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The platform under the agents is the one the vendor shipped."
+                  },
+                  {
+                    "id": "sai-c-06_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The system is already compromised and reports what an attacker wants. Compare it with a measurement taken from outside, such as a hardware-backed attestation."
+                  }
+                ]
               }
             ]
           },
@@ -386,6 +608,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -443,6 +670,38 @@
                 "id": "sai-c-07_smt",
                 "name": "statement",
                 "prose": "Keep AI provider keys and tokens out of environment variables, source code, prompts and logs; fetch them at use from a keychain, secrets manager or credential helper, and rotate them."
+              },
+              {
+                "id": "sai-c-07_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-07_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A search of environment variables, source code, prompts and logs finds no provider key."
+                  },
+                  {
+                    "id": "sai-c-07_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The provider's usage records show calls from known systems only."
+                  },
+                  {
+                    "id": "sai-c-07_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The keys are only where they belong."
+                  },
+                  {
+                    "id": "sai-c-07_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The search left places out, or a stolen key has not been used yet."
+                  }
+                ]
               }
             ]
           },
@@ -458,6 +717,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -520,6 +784,38 @@
                 "id": "sai-c-08_smt",
                 "name": "statement",
                 "prose": "Restrict who can change agent, MCP and model-client configuration; treat it as code, review changes, and alert on unexpected edits."
+              },
+              {
+                "id": "sai-c-08_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-08_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An agent's configuration changed."
+                  },
+                  {
+                    "id": "sai-c-08_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "No reviewed change matches the edit."
+                  },
+                  {
+                    "id": "sai-c-08_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Someone edited the configuration outside the review, or the agent did it itself."
+                  },
+                  {
+                    "id": "sai-c-08_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An update of the agent rewrote its own file, or the review record is late."
+                  }
+                ]
               }
             ]
           },
@@ -535,6 +831,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -592,6 +893,38 @@
                 "id": "sai-c-09_smt",
                 "name": "statement",
                 "prose": "Require explicit human approval before an AI system takes an irreversible, external or privileged action, and make every approval prompt show the exact action."
+              },
+              {
+                "id": "sai-c-09_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-09_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The log shows an irreversible action."
+                  },
+                  {
+                    "id": "sai-c-09_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "No approval by a person comes before it."
+                  },
+                  {
+                    "id": "sai-c-09_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The agent can act without the approval it is supposed to need."
+                  },
+                  {
+                    "id": "sai-c-09_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A person took the action, or the approval was given but not logged."
+                  }
+                ]
               }
             ]
           },
@@ -607,6 +940,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -674,6 +1012,38 @@
                 "id": "sai-c-10_smt",
                 "name": "statement",
                 "prose": "Log prompts, tool calls, approvals, model versions and outcomes with timestamps and identities, protect the logs from tampering, and retain them long enough to investigate."
+              },
+              {
+                "id": "sai-c-10_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-10_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The activity log has a gap."
+                  },
+                  {
+                    "id": "sai-c-10_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The machine ran normally in that time."
+                  },
+                  {
+                    "id": "sai-c-10_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Logging stopped, or someone removed entries."
+                  },
+                  {
+                    "id": "sai-c-10_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The agent was idle, or the entries are still on their way to the log store."
+                  }
+                ]
               }
             ]
           },
@@ -689,6 +1059,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -736,6 +1111,38 @@
                 "id": "sai-c-11_smt",
                 "name": "statement",
                 "prose": "Extend the incident response plan to AI-specific events such as prompt injection, model or data poisoning and agent misuse, with playbooks, a kill switch and post-incident review."
+              },
+              {
+                "id": "sai-c-11_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-11_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An agent made a tool call that its task did not need."
+                  },
+                  {
+                    "id": "sai-c-11_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Shortly before, it read content from outside."
+                  },
+                  {
+                    "id": "sai-c-11_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The content carried instructions, and the agent followed them."
+                  },
+                  {
+                    "id": "sai-c-11_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The model made an ordinary mistake, or the user asked for the call earlier in the conversation."
+                  }
+                ]
               }
             ]
           },
@@ -751,6 +1158,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -823,6 +1235,38 @@
                 "id": "sai-c-12_smt",
                 "name": "statement",
                 "prose": "Obtain models, datasets, agents, tools and MCP servers only from vetted sources; pin them by version and digest, verify signatures and provenance where offered, and review again on every update."
+              },
+              {
+                "id": "sai-c-12_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-12_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The digest of a model or tool differs from the pinned one."
+                  },
+                  {
+                    "id": "sai-c-12_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Nobody approved an update."
+                  },
+                  {
+                    "id": "sai-c-12_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The file was replaced after it was vetted."
+                  },
+                  {
+                    "id": "sai-c-12_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The publisher released it again under the same version, or the download is incomplete."
+                  }
+                ]
               }
             ]
           },
@@ -838,6 +1282,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -890,6 +1339,38 @@
                 "id": "sai-c-13_smt",
                 "name": "statement",
                 "prose": "Assign an accountable owner to each AI system, publish an acceptable-use policy, train users on AI-specific threats, and review the program on a fixed schedule."
+              },
+              {
+                "id": "sai-c-13_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-13_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Nobody can say who answers for a decision the AI system made."
+                  },
+                  {
+                    "id": "sai-c-13_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The policy is past its review date."
+                  },
+                  {
+                    "id": "sai-c-13_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The system runs without an accountable owner."
+                  },
+                  {
+                    "id": "sai-c-13_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The owner changed recently, and the record has not caught up."
+                  }
+                ]
               }
             ]
           },
@@ -905,6 +1386,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "core"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "abductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -937,6 +1423,38 @@
                 "id": "sai-c-14_smt",
                 "name": "statement",
                 "prose": "Retire models, data, keys and agents deliberately: revoke their credentials, delete or archive data under the retention schedule, and record the disposal."
+              },
+              {
+                "id": "sai-c-14_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "abductive",
+                "parts": [
+                  {
+                    "id": "sai-c-14_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The inventory lists the system as retired."
+                  },
+                  {
+                    "id": "sai-c-14_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Its key or service account still works."
+                  },
+                  {
+                    "id": "sai-c-14_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The retirement removed the system but not its access."
+                  },
+                  {
+                    "id": "sai-c-14_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Another system shares the key, which is a finding of its own."
+                  }
+                ]
               }
             ]
           }
@@ -958,6 +1476,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1015,6 +1538,61 @@
                 "id": "sai-o-01_smt",
                 "name": "statement",
                 "prose": "Treat retrieved documents, web pages, emails, tool results and memories as data, never as instructions: plan from the trusted request alone, analyse untrusted content in a quarantined context without tool access, and enforce information-flow policy before every tool call."
+              },
+              {
+                "id": "sai-o-01_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-01_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Commands injected into Microsoft 365 Copilot could make it disclose information over a network (CVE-2025-32711)."
+                  },
+                  {
+                    "id": "sai-o-01_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Researchers steered real assistants with text placed in the pages that those assistants retrieved (arXiv:2302.12173)."
+                  },
+                  {
+                    "id": "sai-o-01_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Adaptive attacks got past 12 published defences, most of them more than 90% of the time (arXiv:2510.09023)."
+                  },
+                  {
+                    "id": "sai-o-01_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Any channel that an attacker can write to is likely to carry instructions sooner or later, and a filter alone is unlikely to stop them."
+                  },
+                  {
+                    "id": "sai-o-01_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A model keeps instructions and data apart under attacks that adapt to it, not only against a fixed set of prompts."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2025-32711",
+                    "rel": "reference",
+                    "text": "CVE-2025-32711"
+                  },
+                  {
+                    "href": "https://arxiv.org/abs/2302.12173",
+                    "rel": "reference",
+                    "text": "Greshake et al., Indirect Prompt Injection (arXiv:2302.12173)"
+                  },
+                  {
+                    "href": "https://arxiv.org/abs/2510.09023",
+                    "rel": "reference",
+                    "text": "Nasr et al., The Attacker Moves Second (arXiv:2510.09023)"
+                  }
+                ]
               }
             ]
           },
@@ -1030,6 +1608,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1082,6 +1665,50 @@
                 "id": "sai-o-02_smt",
                 "name": "statement",
                 "prose": "Detect and remove Unicode tag characters, bidirectional controls, zero-width characters and variation-selector runs before text reaches a model, and again before model output is displayed, logged or executed."
+              },
+              {
+                "id": "sai-o-02_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-02_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Text written in Unicode tag characters is invisible on most screens, and language models still read it (Rehberger, January 2024)."
+                  },
+                  {
+                    "id": "sai-o-02_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Bidirectional controls made source code read differently from the way it compiles (CVE-2021-42574)."
+                  },
+                  {
+                    "id": "sai-o-02_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A prompt rarely needs characters that nobody can see, and attackers tend to find new ones to hide text in."
+                  },
+                  {
+                    "id": "sai-o-02_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A script or an emoji that readers use needs a character that the filter removes, or a new range of invisible characters turns up."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/",
+                    "rel": "reference",
+                    "text": "Embrace The Red, 14 January 2024"
+                  },
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2021-42574",
+                    "rel": "reference",
+                    "text": "CVE-2021-42574"
+                  }
+                ]
               }
             ]
           },
@@ -1097,6 +1724,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1139,6 +1771,50 @@
                 "id": "sai-o-03_smt",
                 "name": "statement",
                 "prose": "Treat model output as untrusted input to every downstream system: encode it for its destination, never pass it unchecked to a shell, interpreter, query or browser, and validate structured output against a schema."
+              },
+              {
+                "id": "sai-o-03_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-03_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "LangChain ran Python code that a prompt injection had supplied (CVE-2023-29374)."
+                  },
+                  {
+                    "id": "sai-o-03_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Vanna ran an attacker's Python code in place of the chart it had asked the model for (CVE-2024-5565)."
+                  },
+                  {
+                    "id": "sai-o-03_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Where model output reaches an interpreter unchecked, whoever can influence the prompt can probably run code there."
+                  },
+                  {
+                    "id": "sai-o-03_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The receiving system accepts only data in a fixed schema and has no way to run it."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2023-29374",
+                    "rel": "reference",
+                    "text": "CVE-2023-29374"
+                  },
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2024-5565",
+                    "rel": "reference",
+                    "text": "CVE-2024-5565"
+                  }
+                ]
               }
             ]
           },
@@ -1154,6 +1830,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1221,6 +1902,50 @@
                 "id": "sai-o-04_smt",
                 "name": "statement",
                 "prose": "Give each agent only the tools, credentials, files and network destinations its task needs; run the code it writes in a sandbox; keep high-impact tools behind human approval."
+              },
+              {
+                "id": "sai-o-04_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-04_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Command injection in GitHub Copilot and Visual Studio let an attacker run code on the developer's machine (CVE-2025-53773)."
+                  },
+                  {
+                    "id": "sai-o-04_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A list of 'safe' commands in Claude Code was broad enough to read a file and send it out without asking (CVE-2025-55284)."
+                  },
+                  {
+                    "id": "sai-o-04_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The harm that an injection does usually depends on what the agent may do, so each tool that is taken away is likely to take a kind of harm with it."
+                  },
+                  {
+                    "id": "sai-o-04_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An attack does its harm through a tool that the task really needs. Then that tool needs a limit of its own."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2025-53773",
+                    "rel": "reference",
+                    "text": "CVE-2025-53773"
+                  },
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2025-55284",
+                    "rel": "reference",
+                    "text": "CVE-2025-55284"
+                  }
+                ]
               }
             ]
           },
@@ -1236,6 +1961,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1298,6 +2028,50 @@
                 "id": "sai-o-05_smt",
                 "name": "statement",
                 "prose": "Bound requests, tokens, context size, tool calls and spend per identity and per time window, and alert on anomalous behaviour."
+              },
+              {
+                "id": "sai-o-05_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-05_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Attackers ran language models on stolen cloud credentials, at a cost to the victim estimated at up to $46,000 a day (Sysdig, May 2024)."
+                  },
+                  {
+                    "id": "sai-o-05_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "MITRE ATLAS lists cost harvesting and denial of AI service as techniques (AML.T0034, AML.T0029)."
+                  },
+                  {
+                    "id": "sai-o-05_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An endpoint without limits is likely to be used at its owner's expense until the bill or an outage reveals it."
+                  },
+                  {
+                    "id": "sai-o-05_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Normal use changes: a limit that blocks real work, or that nothing ever reaches, needs a new value."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack",
+                    "rel": "reference",
+                    "text": "Sysdig, 6 May 2024"
+                  },
+                  {
+                    "href": "https://github.com/mitre-atlas/atlas-data/releases",
+                    "rel": "reference",
+                    "text": "MITRE ATLAS data"
+                  }
+                ]
               }
             ]
           },
@@ -1313,6 +2087,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1370,6 +2149,50 @@
                 "id": "sai-o-06_smt",
                 "name": "statement",
                 "prose": "Front public AI endpoints and content with a web application firewall and bot management: verified-bot allow-lists, cryptographic bot authentication (HTTP Message Signatures, Web Bot Auth) where offered, challenges for unverified automation, and blocking of known abusive agents."
+              },
+              {
+                "id": "sai-o-06_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-06_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "By one provider's account, an AI crawler posed as an ordinary browser and changed networks after sites had blocked it (Cloudflare, August 2025)."
+                  },
+                  {
+                    "id": "sai-o-06_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The user-agent string is whatever the visitor chooses to send (RFC 9110)."
+                  },
+                  {
+                    "id": "sai-o-06_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Hostile automation will usually claim to be something welcome, so a signed identity is likely to tell more than a name."
+                  },
+                  {
+                    "id": "sai-o-06_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Most welcome bots sign their requests, or challenges start to turn people away."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://blog.cloudflare.com/perplexity-is-using-stealth-undeclared-crawlers-to-evade-website-no-crawl-directives/",
+                    "rel": "reference",
+                    "text": "Cloudflare, 4 August 2025"
+                  },
+                  {
+                    "href": "https://www.rfc-editor.org/rfc/rfc9110#section-10.1.5",
+                    "rel": "reference",
+                    "text": "RFC 9110, section 10.1.5"
+                  }
+                ]
               }
             ]
           },
@@ -1385,6 +2208,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1412,6 +2240,50 @@
                 "id": "sai-o-07_smt",
                 "name": "statement",
                 "prose": "Publish machine-readable AI-use preferences in robots.txt (the IETF AI Preferences Content-Usage rule and, where used, Content-Signal) and enforce the important ones at the edge, since a preference by itself binds no one."
+              },
+              {
+                "id": "sai-o-07_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-07_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The robots.txt standard says that its rules are not a form of access authorization (RFC 9309)."
+                  },
+                  {
+                    "id": "sai-o-07_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "By one provider's account, an AI crawler ignored robots.txt files or did not fetch them (Cloudflare, August 2025)."
+                  },
+                  {
+                    "id": "sai-o-07_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A published preference is likely to guide the crawlers that read it and unlikely to stop the others."
+                  },
+                  {
+                    "id": "sai-o-07_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A law, a contract or a scheme of signed bots makes the preference binding, or the server's logs show who ignores it."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://www.rfc-editor.org/rfc/rfc9309",
+                    "rel": "reference",
+                    "text": "RFC 9309"
+                  },
+                  {
+                    "href": "https://blog.cloudflare.com/perplexity-is-using-stealth-undeclared-crawlers-to-evade-website-no-crawl-directives/",
+                    "rel": "reference",
+                    "text": "Cloudflare, 4 August 2025"
+                  }
+                ]
               }
             ]
           },
@@ -1427,6 +2299,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1479,6 +2356,50 @@
                 "id": "sai-o-08_smt",
                 "name": "statement",
                 "prose": "Publish an RFC 9116 security.txt with a current Expires field, and serve HSTS, a Content Security Policy with frame-ancestors, nosniff, a Referrer-Policy and a Permissions-Policy on every AI front end."
+              },
+              {
+                "id": "sai-o-08_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-08_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Researchers who find a flaw often lack a channel to report it, so it may go unreported (RFC 9116)."
+                  },
+                  {
+                    "id": "sai-o-08_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "HSTS protects only a site that declares it; without that, a browser can still accept a plain connection (RFC 6797)."
+                  },
+                  {
+                    "id": "sai-o-08_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A front end without a contact and without these headers is likely to learn of its flaws late and to be easier to exploit."
+                  },
+                  {
+                    "id": "sai-o-08_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Browsers apply a protection to every site by default, or a header is withdrawn from the standards."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://www.rfc-editor.org/rfc/rfc9116",
+                    "rel": "reference",
+                    "text": "RFC 9116"
+                  },
+                  {
+                    "href": "https://www.rfc-editor.org/rfc/rfc6797",
+                    "rel": "reference",
+                    "text": "RFC 6797"
+                  }
+                ]
               }
             ]
           },
@@ -1494,6 +2415,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1571,6 +2497,50 @@
                 "id": "sai-o-09_smt",
                 "name": "statement",
                 "prose": "Control who can write to agent memory, vector stores and retrieval corpora; record the provenance of every entry; partition by tenant; and scan new content for injected instructions."
+              },
+              {
+                "id": "sai-o-09_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-09_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Five planted texts for each question steered the answers in up to 90% of attempts, in a collection of millions (arXiv:2402.07867)."
+                  },
+                  {
+                    "id": "sai-o-09_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Instructions planted in ChatGPT's memory went on sending data out in later conversations (Rehberger, September 2024)."
+                  },
+                  {
+                    "id": "sai-o-09_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A small amount of planted content is often enough, and it tends to outlast the session that planted it."
+                  },
+                  {
+                    "id": "sai-o-09_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Retrieval weighs where an entry came from, and testing shows that planted entries no longer win."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://arxiv.org/abs/2402.07867",
+                    "rel": "reference",
+                    "text": "Zou et al., PoisonedRAG (arXiv:2402.07867)"
+                  },
+                  {
+                    "href": "https://embracethered.com/blog/posts/2024/chatgpt-macos-app-persistent-data-exfiltration/",
+                    "rel": "reference",
+                    "text": "Embrace The Red, 20 September 2024"
+                  }
+                ]
               }
             ]
           },
@@ -1586,6 +2556,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1633,6 +2608,50 @@
                 "id": "sai-o-10_smt",
                 "name": "statement",
                 "prose": "Authenticate and authorize every agent-to-agent and agent-to-tool message with mutual TLS, signed requests or short-lived scoped tokens, and reject unauthenticated delegation."
+              },
+              {
+                "id": "sai-o-10_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-10_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "MCP Inspector ran commands for unauthenticated callers, because its client and its proxy did not authenticate each other (CVE-2025-49596)."
+                  },
+                  {
+                    "id": "sai-o-10_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Connecting mcp-remote to an untrusted MCP server could let that server run commands on the client (CVE-2025-6514)."
+                  },
+                  {
+                    "id": "sai-o-10_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Agent tools often trust whoever calls or answers, so a peer that nobody authenticated is likely to be able to give them orders."
+                  },
+                  {
+                    "id": "sai-o-10_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The protocol requires authentication, and the implementations in use enforce it."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2025-49596",
+                    "rel": "reference",
+                    "text": "CVE-2025-49596"
+                  },
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2025-6514",
+                    "rel": "reference",
+                    "text": "CVE-2025-6514"
+                  }
+                ]
               }
             ]
           },
@@ -1648,6 +2667,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1690,6 +2714,50 @@
                 "id": "sai-o-11_smt",
                 "name": "statement",
                 "prose": "Assume system prompts, tool descriptions and other hidden context will leak: keep secrets and authorization logic out of them and enforce policy in code outside the model."
+              },
+              {
+                "id": "sai-o-11_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-11_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Simple text attacks revealed system prompts with high probability across 11 models (arXiv:2307.06865)."
+                  },
+                  {
+                    "id": "sai-o-11_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "MITRE ATLAS lists the extraction of system instructions as a technique (AML.T0085.003)."
+                  },
+                  {
+                    "id": "sai-o-11_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Whatever is in a model's context is likely to reach a user who keeps asking."
+                  },
+                  {
+                    "id": "sai-o-11_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A model keeps its context to itself under attacks that adapt to it. Keep secrets out even then: being wrong once is enough."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://arxiv.org/abs/2307.06865",
+                    "rel": "reference",
+                    "text": "Zhang et al., Effective Prompt Extraction (arXiv:2307.06865)"
+                  },
+                  {
+                    "href": "https://github.com/mitre-atlas/atlas-data/releases",
+                    "rel": "reference",
+                    "text": "MITRE ATLAS data"
+                  }
+                ]
               }
             ]
           },
@@ -1705,6 +2773,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1757,6 +2830,50 @@
                 "id": "sai-o-12_smt",
                 "name": "statement",
                 "prose": "Bind local inference servers (Ollama, LM Studio, llama.cpp, vLLM and the like) to loopback, and require authentication at a reverse proxy for any remote use."
+              },
+              {
+                "id": "sai-o-12_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-12_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A search in 2025 found 1,139 Ollama servers open to the internet, and 214 of them answered with a live model (Cisco, September 2025)."
+                  },
+                  {
+                    "id": "sai-o-12_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Ollama before 0.1.34 did not check the digest that it turned into a file path (CVE-2024-37032)."
+                  },
+                  {
+                    "id": "sai-o-12_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A model server that listens on the network will probably be found, and its flaws are then likely to be within a stranger's reach."
+                  },
+                  {
+                    "id": "sai-o-12_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The server requires authentication by default, and the version in use has been tested with it."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://blogs.cisco.com/security/detecting-exposed-llm-servers-shodan-case-study-on-ollama",
+                    "rel": "reference",
+                    "text": "Cisco, 1 September 2025"
+                  },
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2024-37032",
+                    "rel": "reference",
+                    "text": "CVE-2024-37032"
+                  }
+                ]
               }
             ]
           },
@@ -1772,6 +2889,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1839,6 +2961,50 @@
                 "id": "sai-o-13_smt",
                 "name": "statement",
                 "prose": "Test each AI system against prompt injection, jailbreak, data-exfiltration and tool-misuse scenarios before release and after significant change, and track every finding to closure."
+              },
+              {
+                "id": "sai-o-13_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-13_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "In a NIST exercise, new attacks raised the success rate against an agent from 11% to 81% (NIST, January 2025)."
+                  },
+                  {
+                    "id": "sai-o-13_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "In the same exercise, trying each attack 25 times raised the average success rate from 57% to 80% (NIST, January 2025)."
+                  },
+                  {
+                    "id": "sai-o-13_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A system that passed a fixed set of tests is likely to fail against an attacker who adapts, so one clean result rarely says much."
+                  },
+                  {
+                    "id": "sai-o-13_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A new attack is published or the system changes. The set of tests goes out of date as well."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://www.nist.gov/news-events/news/2025/01/technical-blog-strengthening-ai-agent-hijacking-evaluations",
+                    "rel": "reference",
+                    "text": "NIST, 17 January 2025"
+                  },
+                  {
+                    "href": "https://arxiv.org/abs/2510.09023",
+                    "rel": "reference",
+                    "text": "Nasr et al., The Attacker Moves Second (arXiv:2510.09023)"
+                  }
+                ]
               }
             ]
           },
@@ -1854,6 +3020,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "overlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "inductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -1951,6 +3122,50 @@
                 "id": "sai-o-14_smt",
                 "name": "statement",
                 "prose": "Deny outbound connections from AI agents, their tools and local model servers by default; allow only the destinations each task needs, enforce the limit outside the agent's own process, and log what is refused."
+              },
+              {
+                "id": "sai-o-14_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "inductive",
+                "parts": [
+                  {
+                    "id": "sai-o-14_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Claude Code could be made to read a file and send its contents over the network without asking (CVE-2025-55284)."
+                  },
+                  {
+                    "id": "sai-o-14_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Microsoft 365 Copilot could be made to disclose information over a network (CVE-2025-32711)."
+                  },
+                  {
+                    "id": "sai-o-14_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Most attacks that steal data through an agent need a connection out, so closing it is likely to stop attacks that nobody has seen yet."
+                  },
+                  {
+                    "id": "sai-o-14_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Data leaves through a host on the allowed list, or through the model's own API."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2025-55284",
+                    "rel": "reference",
+                    "text": "CVE-2025-55284"
+                  },
+                  {
+                    "href": "https://nvd.nist.gov/vuln/detail/CVE-2025-32711",
+                    "rel": "reference",
+                    "text": "CVE-2025-32711"
+                  }
+                ]
               }
             ]
           }
@@ -1974,6 +3189,11 @@
                 "value": "underlay"
               },
               {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
+              },
+              {
                 "name": "nist-sp-800-53r5",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "SC-13"
@@ -1994,6 +3214,56 @@
                 "id": "sai-u-01_smt",
                 "name": "statement",
                 "prose": "Use ML-KEM-1024 for key establishment, ML-DSA-87 for signatures, AES-256 for encryption and SHA-384 or SHA-512 for hashing; use LMS or XMSS for firmware and software signing where stateful signatures fit."
+              },
+              {
+                "id": "sai-u-01_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-01_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The lattice problems behind ML-KEM-1024 and ML-DSA-87 are hard at those parameters. This is presumed, not proved (FIPS 203, FIPS 204)."
+                  },
+                  {
+                    "id": "sai-u-01_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "No attack on AES-256, SHA-384 or SHA-512 does usefully better than a quantum search of every possibility."
+                  },
+                  {
+                    "id": "sai-u-01_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The implementation computes the published algorithms and leaks nothing about its keys."
+                  },
+                  {
+                    "id": "sai-u-01_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An attacker with a quantum computer can neither read the traffic nor forge a signature."
+                  },
+                  {
+                    "id": "sai-u-01_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Any one premise is false. Watch the first: a fast algorithm for lattices would end it for everyone at once."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://csrc.nist.gov/pubs/fips/203/final",
+                    "rel": "reference",
+                    "text": "FIPS 203"
+                  },
+                  {
+                    "href": "https://csrc.nist.gov/pubs/fips/204/final",
+                    "rel": "reference",
+                    "text": "FIPS 204"
+                  }
+                ]
               }
             ]
           },
@@ -2009,6 +3279,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2056,6 +3331,56 @@
                 "id": "sai-u-02_smt",
                 "name": "statement",
                 "prose": "Negotiate hybrid ML-KEM key exchange (X25519MLKEM768 today; ML-KEM-1024 groups where CNSA 2.0 applies) on every TLS connection that carries prompts, outputs, model weights or credentials."
+              },
+              {
+                "id": "sai-u-02_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-02_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The session's keys are derived from two shared secrets, one classical and one from ML-KEM."
+                  },
+                  {
+                    "id": "sai-u-02_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Without both secrets, nobody can compute those keys."
+                  },
+                  {
+                    "id": "sai-u-02_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "At least one of the two key exchanges withstands the attacker."
+                  },
+                  {
+                    "id": "sai-u-02_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Traffic recorded today stays confidential, even if the other key exchange is broken later."
+                  },
+                  {
+                    "id": "sai-u-02_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The two ends agree a classical group alone, or both key exchanges are broken."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://www.rfc-editor.org/rfc/rfc10024",
+                    "rel": "reference",
+                    "text": "RFC 10024"
+                  },
+                  {
+                    "href": "https://csrc.nist.gov/pubs/fips/203/final",
+                    "rel": "reference",
+                    "text": "FIPS 203"
+                  }
+                ]
               }
             ]
           },
@@ -2071,6 +3396,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2103,6 +3433,56 @@
                 "id": "sai-u-03_smt",
                 "name": "statement",
                 "prose": "Prefer mlkem768x25519-sha256, or an ML-KEM-1024 hybrid where available, for SSH key exchange, and remove finite-field and SHA-1 key exchange."
+              },
+              {
+                "id": "sai-u-03_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-03_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Whoever recovers the keys of a recorded SSH session can read it."
+                  },
+                  {
+                    "id": "sai-u-03_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "With mlkem768x25519-sha256, recovering them means breaking both X25519 and ML-KEM-768."
+                  },
+                  {
+                    "id": "sai-u-03_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A large quantum computer breaks X25519 and is presumed not to break ML-KEM-768 (FIPS 203)."
+                  },
+                  {
+                    "id": "sai-u-03_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A session recorded today cannot be read with a later quantum computer."
+                  },
+                  {
+                    "id": "sai-u-03_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Either end falls back to a classical key exchange, or ML-KEM-768 proves weak. The argument covers what the session carried, not the host and user keys, whose signatures are still classical."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://www.rfc-editor.org/rfc/rfc10042",
+                    "rel": "reference",
+                    "text": "RFC 10042"
+                  },
+                  {
+                    "href": "https://csrc.nist.gov/pubs/fips/203/final",
+                    "rel": "reference",
+                    "text": "FIPS 203"
+                  }
+                ]
               }
             ]
           },
@@ -2118,6 +3498,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2140,6 +3525,45 @@
                 "id": "sai-u-04_smt",
                 "name": "statement",
                 "prose": "Use FIPS 140-3 validated modules, operated in their approved mode, wherever regulation requires it, and record each module's certificate."
+              },
+              {
+                "id": "sai-u-04_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-04_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A certificate states that a laboratory tested one version of a module, on named platforms, in its approved mode."
+                  },
+                  {
+                    "id": "sai-u-04_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "This system runs that version, on such a platform, in that mode."
+                  },
+                  {
+                    "id": "sai-u-04_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The cryptography in use is the cryptography that was tested."
+                  },
+                  {
+                    "id": "sai-u-04_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The version, the platform or the mode differs from the certificate. A test is also not a proof: a validated module can still have a flaw."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://csrc.nist.gov/pubs/fips/140-3/final",
+                    "rel": "reference",
+                    "text": "FIPS 140-3"
+                  }
+                ]
               }
             ]
           },
@@ -2155,6 +3579,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2187,6 +3616,45 @@
                 "id": "sai-u-05_smt",
                 "name": "statement",
                 "prose": "Maintain a cryptographic bill of materials of algorithms, key sizes, libraries and certificates, and design systems so that an algorithm can be replaced without redesign."
+              },
+              {
+                "id": "sai-u-05_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-05_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An algorithm that nobody has listed is not replaced."
+                  },
+                  {
+                    "id": "sai-u-05_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An algorithm that is fixed in the design cannot be replaced without a redesign."
+                  },
+                  {
+                    "id": "sai-u-05_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A migration that leaves nothing behind needs both a complete inventory and replaceable algorithms."
+                  },
+                  {
+                    "id": "sai-u-05_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The inventory has a gap, such as a vendor's device, an old archive or a choice fixed by a protocol."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://csrc.nist.gov/pubs/ir/8547/final",
+                    "rel": "reference",
+                    "text": "NIST IR 8547"
+                  }
+                ]
               }
             ]
           },
@@ -2202,6 +3670,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2239,6 +3712,51 @@
                 "id": "sai-u-06_smt",
                 "name": "statement",
                 "prose": "Generate, store and use long-term keys in hardware (Secure Enclave, TPM, HSM or security key), rotate them on schedule, and escrow recovery material under dual control."
+              },
+              {
+                "id": "sai-u-06_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-06_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A private key that the hardware generated and does not export has no copy outside it, apart from the escrow."
+                  },
+                  {
+                    "id": "sai-u-06_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Using the key requires the device."
+                  },
+                  {
+                    "id": "sai-u-06_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Rotation ends each key's use on a known date."
+                  },
+                  {
+                    "id": "sai-u-06_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A thief who copies every file still lacks the key, and what one key can expose is bounded by its lifetime."
+                  },
+                  {
+                    "id": "sai-u-06_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The key was imported, the escrow is easier to open than the hardware, or the attacker uses the device where it stands: there the key does whatever it is asked."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final",
+                    "rel": "reference",
+                    "text": "NIST SP 800-57 Part 1 Rev. 5"
+                  }
+                ]
               }
             ]
           },
@@ -2254,6 +3772,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2306,6 +3829,56 @@
                 "id": "sai-u-07_smt",
                 "name": "statement",
                 "prose": "Hash every released artefact with SHA-384 or stronger, sign it, attest its build provenance, and verify all three before use."
+              },
+              {
+                "id": "sai-u-07_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-07_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Nobody can find two files with the same SHA-384 digest."
+                  },
+                  {
+                    "id": "sai-u-07_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Only the holder of the signing key can make a signature that verifies."
+                  },
+                  {
+                    "id": "sai-u-07_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The reader has the right public key and checks the digest, the signature and the provenance."
+                  },
+                  {
+                    "id": "sai-u-07_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "A file that passes is, bit for bit, the file that the publisher's build produced."
+                  },
+                  {
+                    "id": "sai-u-07_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The signing key or the build was compromised: a malicious artefact then verifies just as well. The argument covers origin, not quality."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+                    "rel": "reference",
+                    "text": "FIPS 180-4"
+                  },
+                  {
+                    "href": "https://slsa.dev/spec/v1.2/",
+                    "rel": "reference",
+                    "text": "SLSA 1.2"
+                  }
+                ]
               }
             ]
           },
@@ -2321,6 +3894,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2358,6 +3936,45 @@
                 "id": "sai-u-08_smt",
                 "name": "statement",
                 "prose": "Apply differential privacy, aggregation or secure computation when training or evaluating on personal data, and document the privacy budget and its rationale."
+              },
+              {
+                "id": "sai-u-08_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-08_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The mechanism meets the definition of differential privacy for the stated epsilon and delta."
+                  },
+                  {
+                    "id": "sai-u-08_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The budget counts every result released from the same data."
+                  },
+                  {
+                    "id": "sai-u-08_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Whatever else an attacker knows, one person's record changes the probability of any result by at most a factor of e to the power of epsilon, apart from delta."
+                  },
+                  {
+                    "id": "sai-u-08_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The code does not match the proof (rounding errors in the noise are enough), a release was left out of the budget, or one person has many records."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://csrc.nist.gov/pubs/sp/800/226/final",
+                    "rel": "reference",
+                    "text": "NIST SP 800-226"
+                  }
+                ]
               }
             ]
           },
@@ -2375,6 +3992,11 @@
                 "value": "underlay"
               },
               {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
+              },
+              {
                 "name": "nist-sp-800-53r5",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "SC-13"
@@ -2390,6 +4012,56 @@
                 "id": "sai-u-09_smt",
                 "name": "statement",
                 "prose": "Draw every key, nonce and token from the operating system's or the validated module's deterministic random bit generator, never from a general-purpose generator."
+              },
+              {
+                "id": "sai-u-09_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-09_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The generator was seeded with enough entropy (SP 800-90B)."
+                  },
+                  {
+                    "id": "sai-u-09_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Without its state, nobody can tell an approved generator's output from chance (SP 800-90A)."
+                  },
+                  {
+                    "id": "sai-u-09_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The state does not leak."
+                  },
+                  {
+                    "id": "sai-u-09_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Nobody can predict the next key, nonce or token better than by guessing."
+                  },
+                  {
+                    "id": "sai-u-09_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The generator runs before it is seeded, a virtual machine is copied together with its state, or a program calls its language's general-purpose generator instead."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://csrc.nist.gov/pubs/sp/800/90/a/r1/final",
+                    "rel": "reference",
+                    "text": "NIST SP 800-90A Rev. 1"
+                  },
+                  {
+                    "href": "https://csrc.nist.gov/pubs/sp/800/90/b/final",
+                    "rel": "reference",
+                    "text": "NIST SP 800-90B"
+                  }
+                ]
               }
             ]
           },
@@ -2405,6 +4077,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2442,6 +4119,51 @@
                 "id": "sai-u-10_smt",
                 "name": "statement",
                 "prose": "Serve and call AI endpoints over TLS 1.3, keeping TLS 1.2 only where a documented dependency still needs it."
+              },
+              {
+                "id": "sai-u-10_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-10_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "TLS 1.3 removed static RSA key exchange and every cipher without authenticated encryption (RFC 9846)."
+                  },
+                  {
+                    "id": "sai-u-10_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Both ends authenticate the whole handshake, so a change on the way is detected."
+                  },
+                  {
+                    "id": "sai-u-10_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Both ends refuse older versions."
+                  },
+                  {
+                    "id": "sai-u-10_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An attacker on the network cannot steer the connection to anything that TLS 1.3 removed."
+                  },
+                  {
+                    "id": "sai-u-10_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "One end still accepts an older version, or a proxy on the way ends the connection and opens a weaker one."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://www.rfc-editor.org/rfc/rfc9846",
+                    "rel": "reference",
+                    "text": "RFC 9846"
+                  }
+                ]
               }
             ]
           },
@@ -2457,6 +4179,11 @@
                 "name": "layer",
                 "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
                 "value": "underlay"
+              },
+              {
+                "name": "reasoning",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "value": "deductive"
               },
               {
                 "name": "nist-sp-800-53r5",
@@ -2489,6 +4216,56 @@
                 "id": "sai-u-11_smt",
                 "name": "statement",
                 "prose": "Plan the migration against the published dates: CNSA 2.0 for new national security system acquisitions from 1 January 2027, and deprecation of quantum-vulnerable public-key algorithms after 2030 with disallowance after 2035 (NIST IR 8547)."
+              },
+              {
+                "id": "sai-u-11_arg",
+                "name": "argument",
+                "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                "class": "deductive",
+                "parts": [
+                  {
+                    "id": "sai-u-11_arg.g1",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "An attacker can store what is recorded today until a quantum computer exists."
+                  },
+                  {
+                    "id": "sai-u-11_arg.g2",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "Data is exposed if the years it must stay secret and the years the migration takes add up to more than the years until then (Mosca, 2015)."
+                  },
+                  {
+                    "id": "sai-u-11_arg.g3",
+                    "name": "ground",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "NIST disallows quantum-vulnerable public-key algorithms after 2035 (NIST IR 8547)."
+                  },
+                  {
+                    "id": "sai-u-11_arg.c",
+                    "name": "conclusion",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The migration has to start by the earlier of two dates: the computer's arrival minus the years of secrecy and of migration, or 2035 minus the years of migration."
+                  },
+                  {
+                    "id": "sai-u-11_arg.d",
+                    "name": "defeater",
+                    "ns": "https://github.com/RobS96/secure-ai-theory/ns/oscal",
+                    "prose": "The arrival date is wrong, and nobody knows it: plan with a range. An earlier duty, such as CNSA 2.0, also moves the start forward."
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://eprint.iacr.org/2015/1075",
+                    "rel": "reference",
+                    "text": "Mosca, IACR ePrint 2015/1075"
+                  },
+                  {
+                    "href": "https://csrc.nist.gov/pubs/ir/8547/final",
+                    "rel": "reference",
+                    "text": "NIST IR 8547"
+                  }
+                ]
               }
             ]
           }

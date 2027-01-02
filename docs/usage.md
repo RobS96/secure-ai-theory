@@ -89,7 +89,13 @@ sait controls --layer overlay
 sait controls --json              # = controls/catalogue.json
 sait controls --oscal             # = controls/oscal-catalog.json (OSCAL 1.1 catalogue)
 sait controls --markdown          # = docs/compliance/crosswalk.md
+sait controls --arguments --layer overlay   # = docs/overlay/arguments.md
 ```
+
+`--arguments` prints why each control of one layer holds and what would show that it does
+not. The underlay names premises, the overlay observed attacks with their sources, and the
+core the signs to look for on a system ([why they differ](theory/README.md#how-each-layer-reasons)).
+In `check` and `site`, the line under each layer's heading says what a PASS there supports.
 
 ### Exit codes, JSON and SARIF
 

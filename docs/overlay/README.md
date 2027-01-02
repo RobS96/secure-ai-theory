@@ -1,4 +1,5 @@
 <!-- locale: en-GB-oxendict -->
+<!-- reasoning: inductive -->
 
 # Overlay
 
@@ -15,6 +16,21 @@ of traffic cross it:
 The overlay is written in Oxford English (-ize spellings with British vocabulary). It
 draws mainly on international sources: the OWASP Top 10 lists for LLM and agentic
 applications, MITRE ATLAS, ETSI EN 304 223 and the IETF.
+
+## How the overlay reasons
+
+The overlay reasons **inductively**: from attacks that were observed to the ones to expect
+next. Nobody can derive that a guardrail holds. There is only the record of what has been
+tried against it, and that record grows. Two habits follow:
+
+- **Say how strong the evidence is.** A conclusion here is likely or usual, never certain,
+  and each case behind it names a source that a reader can look up.
+- **Say what would change it.** Every control names the evidence that should make us revise
+  it. A PASS means that nothing bad was observed this time, so check again after a release
+  and after a new attack is published.
+
+[Why each control holds](arguments.md) has the cases, the generalization and the revision
+rule for all 14 controls.
 
 ## Controls
 

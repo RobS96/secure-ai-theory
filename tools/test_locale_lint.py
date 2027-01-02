@@ -149,6 +149,26 @@ class Files(unittest.TestCase):
         f = one(ll.lint_catalogue(p, "controls/catalogue.json"), ll.Finding)
         self.assertEqual((f.path, f.found), ("controls/catalogue.json#B.statement", "Organize"))
 
+    def test_catalogue_arguments_follow_their_locale(self):
+        cat = {
+            "controls": [
+                {
+                    "id": "A",
+                    "locale": "en-US",
+                    "title": "t",
+                    "statement": "s",
+                    "argument": {
+                        "grounds": ["Fine.", "The colour."],
+                        "conclusion": "Fine.",
+                        "defeater": "Fine.",
+                    },
+                }
+            ]
+        }
+        p = self.write("controls/catalogue.json", json.dumps(cat))
+        f = one(ll.lint_catalogue(p, "controls/catalogue.json"), ll.Finding)
+        self.assertEqual((f.path, f.found), ("controls/catalogue.json#A.grounds[1]", "colour"))
+
     def test_main_exit_codes(self):
         self.write("README.md", "Fine text.\n")
         self.assertEqual(ll.main([str(self.root)]), 0)

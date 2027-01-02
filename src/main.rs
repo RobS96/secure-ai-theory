@@ -25,7 +25,7 @@ USAGE:
     sait site      <https://host[/path]> [--cnsa] [--timeout SECS] [--json | --sarif] [--strict]
     sait scan-text [--json | --sarif | --strip] <FILE | ->
     sait self-test [--json]
-    sait controls  [--layer L] [--json | --oscal | --markdown]
+    sait controls  [--layer L] [--json | --oscal | --markdown | --arguments]
     sait version
     sait help
 
@@ -39,7 +39,9 @@ COMMANDS:
                variation-selector runs) and decode hidden tag-character text.
     self-test  Known-answer and round-trip tests of ML-KEM-1024, ML-DSA-87,
                AES-256-GCM, SHA-384 and SHA-512 in this binary's AWS-LC module.
-    controls   Print the control catalogue and its framework crosswalk.
+    controls   Print the control catalogue and its framework crosswalk. With
+               --arguments and --layer, print why each control holds and what
+               would show that it does not.
 
 OUTPUT:
     --json     sait's own report format (report_format 1).
@@ -436,17 +438,34 @@ fn cmd_controls(mut a: Args) -> CmdResult {
     let json = a.flag("--json");
     let oscal = a.flag("--oscal");
     let markdown = a.flag("--markdown");
+    let arguments = a.flag("--arguments");
     let layer = parse_layer(a.value("--layer")?)?;
     if !a.positional()?.is_empty() {
         return Err(usage_err("controls takes no positional arguments"));
     }
-    if u8::from(json) + u8::from(oscal) + u8::from(markdown) > 1 {
-        return Err(usage_err("choose one of --json, --oscal, --markdown"));
+    if [json, oscal, markdown, arguments]
+        .into_iter()
+        .filter(|f| *f)
+        .count()
+        > 1
+    {
+        return Err(usage_err(
+            "choose one of --json, --oscal, --markdown, --arguments",
+        ));
     }
     if layer.is_some() && (json || oscal || markdown) {
-        return Err(usage_err("--layer applies to the plain listing only"));
+        return Err(usage_err(
+            "--layer applies to the plain listing and --arguments only",
+        ));
     }
-    if json {
+    if arguments {
+        // Each layer's page is written in its own English, so there is no
+        // page for all three.
+        let Some(layer) = layer else {
+            return Err(usage_err("--arguments needs --layer"));
+        };
+        out(&catalogue::arguments_markdown(layer));
+    } else if json {
         out(&catalogue::to_json());
     } else if oscal {
         out(&catalogue::to_oscal());
@@ -462,7 +481,12 @@ fn cmd_controls(mut a: Args) -> CmdResult {
             .into_iter()
             .filter(|l| layer.is_none_or(|x| x == *l))
         {
-            s.push_str(&format!("\n{} ({})\n", l.title(), l.locale()));
+            s.push_str(&format!(
+                "\n{} ({}, {})\n",
+                l.title(),
+                l.locale(),
+                l.reasoning()
+            ));
             for c in catalogue::CONTROLS.iter().filter(|c| c.layer == l) {
                 let checks = if c.checks.is_empty() {
                     String::new()

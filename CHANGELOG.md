@@ -3,14 +3,36 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). The control catalogue has its own calendar
-version (`catalogue.rs`, currently `2027.01.01`).
+version (`catalogue.rs`, currently `2027.01.02`).
 
 ## [Unreleased]
 
 ### Added
 
+- Each layer now reasons in its own way, and every control says why it holds and what would
+  show that it does not. The underlay argues deductively, from premises. The overlay argues
+  inductively, from observed attacks with their sources. The core argues abductively, from
+  signs to the explanation that fits them best. `docs/adr/0008-layer-reasoning.md` has the
+  reasons.
+- `sait controls --arguments --layer <layer>` prints a layer's arguments. They are also in
+  `docs/<layer>/arguments.md`, in the app, and in both catalogue files: new fields
+  `reasoning` and `argument` in the JSON, and a new part `argument` for each control in the
+  OSCAL catalog.
+- A linter, `tools/reasoning_lint.py`, checks in CI that the wording fits the layer's way of
+  reasoning.
 - An accessibility statement, where GitHub looks for it: what helps today, the known
   barriers and how to report one (`.github/ACCESSIBILITY.md`).
+
+### Changed
+
+- The text reports of `sait check` and `sait site`, and the app, say under each layer's
+  heading what a PASS there supports. The JSON report, the SARIF output and the exit codes
+  are unchanged.
+
+### Fixed
+
+- SAI-U-02 and SAI-U-10 cited RFC 8446 for TLS 1.3. RFC 9846 has replaced it since July
+  2026, and the catalogue (now version `2027.01.02`) cites that.
 
 ## [0.1.4] - 2027-01-02
 

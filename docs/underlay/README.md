@@ -1,4 +1,5 @@
 <!-- locale: en-GB -->
+<!-- reasoning: deductive -->
 
 # Underlay
 
@@ -7,6 +8,22 @@ exchange, signatures, hashes, random numbers, and the proofs that a file is the 
 was built. When the underlay fails, every control above it fails quietly.
 
 The underlay is written in Cambridge (British) English, with -ise spellings.
+
+## How the underlay reasons
+
+The underlay reasons **deductively**: if the premises are true, the conclusion must be true
+as well. That makes it the strictest layer and also a brittle one, because a single false
+premise undoes the whole argument, and nothing in the argument gives a warning. Two habits
+follow:
+
+- **Write down every premise**, including those that are only presumed. FIPS 203 itself
+  says that the security of ML-KEM rests on the "presumed hardness" of a lattice problem.
+- **Read a PASS as one premise confirmed.** A self-test shows that the implementation gave
+  the right answers to the questions it was asked. It does not show that the algorithm
+  cannot be broken.
+
+[Why each control holds](arguments.md) has the premises, the conclusion and the points of
+failure for all 11 controls.
 
 ## The work
 

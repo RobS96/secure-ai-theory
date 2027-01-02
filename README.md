@@ -17,8 +17,8 @@ and AI coding agents.
 
 ## The model
 
-The theory names three layers, each with its own domain, its own English variant and its
-own main sources ([full explanation](docs/theory/README.md)).
+The theory names three layers, each with its own domain, its own English variant, its own
+way of reasoning and its own main sources ([full explanation](docs/theory/README.md)).
 
 ```mermaid
 flowchart TB
@@ -40,11 +40,15 @@ flowchart TB
     O --> C --> U
 ```
 
-| Layer | Controls | Draws mainly on |
-|---|---|---|
-| Core | `SAI-C-01` … `SAI-C-14` | NIST SP 800-53 Rev. 5, CSF 2.0, AI RMF, CNSSI 1253 |
-| Overlay | `SAI-O-01` … `SAI-O-14` | OWASP Top 10 for LLM and Agentic Applications, MITRE ATLAS, ETSI EN 304 223, IETF AI preferences |
-| Underlay | `SAI-U-01` … `SAI-U-11` | FIPS 203/204/140-3, CNSA 2.0, NIST IR 8547, SLSA |
+| Layer | Controls | Reasons | Draws mainly on |
+|---|---|---|---|
+| Core | `SAI-C-01` … `SAI-C-14` | Abductively: from signs to the best explanation | NIST SP 800-53 Rev. 5, CSF 2.0, AI RMF, CNSSI 1253 |
+| Overlay | `SAI-O-01` … `SAI-O-14` | Inductively: from observed attacks to the next ones | OWASP Top 10 for LLM and Agentic Applications, MITRE ATLAS, ETSI EN 304 223, IETF AI preferences |
+| Underlay | `SAI-U-01` … `SAI-U-11` | Deductively: from premises to what must follow | FIPS 203/204/140-3, CNSA 2.0, NIST IR 8547, SLSA |
+
+Every control says why it holds and what would show that it does not:
+[core](docs/core/arguments.md) · [overlay](docs/overlay/arguments.md) ·
+[underlay](docs/underlay/arguments.md).
 
 The full catalogue is in [`controls/catalogue.json`](controls/catalogue.json), as an
 [OSCAL catalogue](controls/oscal-catalog.json), and as a readable
@@ -76,7 +80,7 @@ flowchart LR
 | [`configs/`](configs) | Reference configurations, one folder per platform, each with its own README |
 | [`controls/`](controls) | The generated control catalogue (JSON and OSCAL) |
 | [`docs/`](docs) | The theory, the three layers, operating-system guides, compliance, architecture, threat model and decisions |
-| [`tools/`](tools) | The locale linter that keeps each layer in its English variant |
+| [`tools/`](tools) | The linters that keep each layer in its English variant and its way of reasoning |
 
 ## Quick start
 
@@ -186,6 +190,7 @@ tries to get past the network limits for agents.
 |---|---|
 | The theory | [docs/theory/README.md](docs/theory/README.md) |
 | Core, overlay and underlay layers | [core](docs/core/README.md) · [overlay](docs/overlay/README.md) · [underlay](docs/underlay/README.md) |
+| Why each control holds | [core](docs/core/arguments.md) · [overlay](docs/overlay/arguments.md) · [underlay](docs/underlay/arguments.md) |
 | Bot protection; LLM and agent security | [bot protection](docs/overlay/bot-protection.md) · [LLM and agents](docs/overlay/llm-agent-security.md) |
 | Post-quantum cryptography; the mathematics | [post-quantum](docs/underlay/post-quantum.md) · [mathematics](docs/underlay/mathematics.md) |
 | Operating-system guides | [macOS](docs/os/macos.md) · [iOS/iPadOS](docs/os/ios-ipados.md) · [Windows](docs/os/windows.md) · [Linux](docs/os/linux.md) · [Android](docs/os/android.md) |
@@ -195,7 +200,7 @@ tries to get past the network limits for agents.
 | Usage, building and releases | [docs/usage.md](docs/usage.md) · [verify a download](docs/verify-downloads.md) |
 | Accessibility | [what helps, known barriers, how to report one](.github/ACCESSIBILITY.md) · [every reading setting and its evidence](docs/accessibility.md) |
 | Design decisions | [docs/adr/](docs/adr) |
-| Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) · [2026-12-18 platform fact check](docs/research/2026-12-18-platform-fact-check.md) · [2026-12-31 ATLAS check](docs/research/2026-12-31-atlas-release-check.md) · [2027-01-01 agent network egress](docs/research/2027-01-01-agent-network-egress.md) |
+| Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) · [2026-12-18 platform fact check](docs/research/2026-12-18-platform-fact-check.md) · [2026-12-31 ATLAS check](docs/research/2026-12-31-atlas-release-check.md) · [2027-01-01 agent network egress](docs/research/2027-01-01-agent-network-egress.md) · [2027-01-02 argument sources](docs/research/2027-01-02-argument-sources.md) |
 | Roadmap | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Governance and support | [GOVERNANCE.md](GOVERNANCE.md) · [SUPPORT.md](SUPPORT.md) |
 
@@ -221,7 +226,7 @@ crates.
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), including the
-locale rule (each layer's documents use its own English variant) and the
+layer rules (each has its own English variant and its own way of reasoning) and the
 [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License

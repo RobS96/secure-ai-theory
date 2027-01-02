@@ -1,4 +1,5 @@
 <!-- locale: en-US -->
+<!-- reasoning: abductive -->
 
 # Secure AI core
 
@@ -15,6 +16,22 @@ The core is the AI system and the platform underneath it. It answers four questi
 
 The core is written in American English and maps first to NIST SP 800-53 Rev. 5, the
 Cybersecurity Framework 2.0 and the AI Risk Management Framework 1.0.
+
+## How the core reasons
+
+The core reasons **abductively**: from the signs on one system to the explanation that
+fits them best. A disk tool says that encryption is on. The likeliest explanation is that a
+thief gets nothing readable, but an unencrypted backup would leave the same sign. Two habits
+follow:
+
+- **Name the other explanation, and rule it out.** Each control lists what else could have
+  caused the signs. An assessment that skips that step has only confirmed what it hoped
+  for.
+- **Leave it open when the signs do not decide.** That is what SKIP is for.
+
+The core works within what the underlay establishes, and looks first where the overlay's
+record of attacks points. Then a named person decides. [Why each control holds](arguments.md)
+has the signs, the explanation and the alternatives for all 14 controls.
 
 ## What `sait check` looks at
 

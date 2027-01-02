@@ -167,7 +167,7 @@ config:
 ---
 flowchart TB
     dev["signed commit"] --> pr["pull request"]
-    pr --> ci["CI on macOS, Windows, Linux<br/>fmt · clippy -D warnings · tests ·<br/>MSRV · FIPS build · cargo-deny · cargo-vet ·<br/>dependency review · locale lint ·<br/>config validation · zizmor"]
+    pr --> ci["CI on macOS, Windows, Linux<br/>fmt · clippy -D warnings · tests ·<br/>MSRV · FIPS build · cargo-deny · cargo-vet ·<br/>dependency review · locale and reasoning lint ·<br/>config validation · zizmor"]
     ci -->|required checks pass| main["main (protected)"]
     main --> tag["signed annotated tag vX.Y.Z"]
     tag --> sbom["SBOM job<br/>CycloneDX 1.7, TLP:CLEAR"]
@@ -191,5 +191,21 @@ flowchart LR
 
 Each layer folder declares its variant on its first line (`<!-- locale: en-GB -->`). The
 linter checks spelling pairs such as `-ize`/`-ise`, `-yze`/`-yse`, `color`/`colour` and
-`center`/`centre`, skips code, links and proper nouns, and also checks each control's title
-and statement in `controls/catalogue.json` against its layer.
+`center`/`centre`, skips code, links and proper nouns, and also checks each control's title,
+statement and argument in `controls/catalogue.json` against its layer.
+
+## The reasoning model
+
+```mermaid
+flowchart LR
+    layer["Layer<br/>src/model.rs"] -->|"reasoning()"| kind["Reasoning<br/>deductive · inductive · abductive"]
+    ctl["Argument of each control<br/>src/catalogue.rs"] --> gen["sait controls"]
+    kind -->|"names the steps"| gen
+    gen --> out["catalogue.json · OSCAL ·<br/>docs/&lt;layer&gt;/arguments.md · the app"]
+    out --> lint["tools/reasoning_lint.py"]
+    lint -->|"wording does not fit the layer"| fail["CI fails"]
+```
+
+An argument has the same four parts in every layer: grounds, a conclusion, a defeater and
+sources. The layer decides what they are called and what the linter expects of them
+([ADR 0008](adr/0008-layer-reasoning.md)).

@@ -107,13 +107,22 @@ macro_rules! doc {
 pub static DOCS: &[Doc] = &[
     doc!("The theory", "docs/theory/README.md"),
     doc!("Core layer", "docs/core/README.md"),
+    doc!("Core: why each control holds", "docs/core/arguments.md"),
     doc!("Overlay layer", "docs/overlay/README.md"),
+    doc!(
+        "Overlay: why each control holds",
+        "docs/overlay/arguments.md"
+    ),
     doc!("Bot protection", "docs/overlay/bot-protection.md"),
     doc!(
         "LLM and agent security",
         "docs/overlay/llm-agent-security.md"
     ),
     doc!("Underlay layer", "docs/underlay/README.md"),
+    doc!(
+        "Underlay: why each control holds",
+        "docs/underlay/arguments.md"
+    ),
     doc!("Post-quantum cryptography", "docs/underlay/post-quantum.md"),
     doc!("The mathematics", "docs/underlay/mathematics.md"),
     doc!("macOS guide", "docs/os/macos.md"),

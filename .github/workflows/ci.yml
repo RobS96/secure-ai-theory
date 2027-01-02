@@ -229,8 +229,8 @@ jobs:
       - name: Audits (cargo vet)
         run: cargo vet check --locked
 
-  # Every Markdown file and control statement in its layer's English, the
-  # linter's own tests, and a spelling check.
+  # Every Markdown file and control in its layer's English and its layer's way
+  # of reasoning, the linters' own tests, and a spelling check.
   docs:
     name: Docs and locales
     runs-on: ubuntu-24.04
@@ -241,7 +241,9 @@ jobs:
           persist-credentials: false
       - name: Locale lint
         run: python3 tools/locale_lint.py
-      - name: Locale linter tests
+      - name: Reasoning lint
+        run: python3 tools/reasoning_lint.py
+      - name: Linter tests
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Install typos (pinned wheel hashes)
         run: |

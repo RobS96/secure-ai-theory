@@ -1,4 +1,5 @@
 <!-- locale: en-GB -->
+<!-- reasoning: deductive -->
 
 # The mathematics
 

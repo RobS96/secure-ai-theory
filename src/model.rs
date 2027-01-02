@@ -48,6 +48,34 @@ impl Layer {
         }
     }
 
+    /// How the layer gets from what it knows to what it concludes
+    /// (`docs/adr/0008-layer-reasoning.md`).
+    #[must_use]
+    pub fn reasoning(self) -> Reasoning {
+        match self {
+            Layer::Core => Reasoning::Abductive,
+            Layer::Overlay => Reasoning::Inductive,
+            Layer::Underlay => Reasoning::Deductive,
+        }
+    }
+
+    /// What a PASS in this layer does and does not support, in the layer's
+    /// English variant.
+    #[must_use]
+    pub fn pass_means(self) -> &'static str {
+        match self {
+            Layer::Core => {
+                "A PASS is the best explanation of the signs on this system. Rule out the other explanations before you rely on it."
+            }
+            Layer::Overlay => {
+                "A PASS means that nothing bad was observed this time. Attacks change, so check again."
+            }
+            Layer::Underlay => {
+                "A PASS confirms one premise. The conclusion holds only while every premise does."
+            }
+        }
+    }
+
     /// Parse a machine name.
     #[must_use]
     pub fn parse(s: &str) -> Option<Layer> {
@@ -61,6 +89,48 @@ impl Layer {
 }
 
 impl fmt::Display for Layer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// A way of getting from grounds to a conclusion. Each layer uses one, because
+/// each has a different kind of evidence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Reasoning {
+    /// From premises to what must follow: certain, if the premises are true.
+    Deductive,
+    /// From observed cases to the next one: likely, and open to revision.
+    Inductive,
+    /// From signs to the explanation that fits them best: provisional until
+    /// the other explanations are ruled out.
+    Abductive,
+}
+
+impl Reasoning {
+    /// Machine name (`deductive`, `inductive`, `abductive`).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Reasoning::Deductive => "deductive",
+            Reasoning::Inductive => "inductive",
+            Reasoning::Abductive => "abductive",
+        }
+    }
+
+    /// What this kind of argument calls its grounds, its conclusion and what
+    /// would defeat it.
+    #[must_use]
+    pub fn labels(self) -> [&'static str; 3] {
+        match self {
+            Reasoning::Deductive => ["Premises", "Therefore", "Fails if"],
+            Reasoning::Inductive => ["Observed", "Generalization", "Revise when"],
+            Reasoning::Abductive => ["Signs", "Best explanation", "Rule out"],
+        }
+    }
+}
+
+impl fmt::Display for Reasoning {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }
@@ -246,6 +316,16 @@ mod tests {
         assert_eq!(Layer::Overlay.locale(), "en-GB-oxendict");
         assert_eq!(Layer::Underlay.locale(), "en-GB");
         assert_eq!(Layer::parse("nope"), None);
+    }
+
+    #[test]
+    fn each_layer_reasons_in_its_own_way() {
+        assert_eq!(Layer::Core.reasoning(), Reasoning::Abductive);
+        assert_eq!(Layer::Overlay.reasoning(), Reasoning::Inductive);
+        assert_eq!(Layer::Underlay.reasoning(), Reasoning::Deductive);
+        for l in Layer::ALL {
+            assert!(l.pass_means().starts_with("A PASS "), "{l}");
+        }
     }
 
     #[test]

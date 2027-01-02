@@ -4,11 +4,13 @@
 
 # Control crosswalk
 
-Catalogue version 2027.01.01: 39 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
+Catalogue version 2027.01.02: 39 controls. Every mapping is a design target, not a certification. Each statement is written in its layer's English variant (core: en-US, overlay: en-GB-oxendict, underlay: en-GB).
 
 Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.0 · OWASP Top 10 for LLM Applications 2026 · OWASP Top 10 for Agentic Applications 2026 · MITRE ATLAS (release 2026.12) · ETSI EN 304 223 V2.1.1 principles · automated `sait` checks.
 
 ## Secure AI core (en-US)
+
+Why each control holds, argued abductively: [arguments](../core/arguments.md).
 
 | ID | Control | 800-53 | CSF 2.0 | AI RMF | OWASP LLM | OWASP ASI | ATLAS | ETSI | Checks |
 |---|---|---|---|---|---|---|---|---|---|
@@ -29,6 +31,8 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 
 ## Overlay (en-GB-oxendict)
 
+Why each control holds, argued inductively: [arguments](../overlay/arguments.md).
+
 | ID | Control | 800-53 | CSF 2.0 | AI RMF | OWASP LLM | OWASP ASI | ATLAS | ETSI | Checks |
 |---|---|---|---|---|---|---|---|---|---|
 | SAI-O-01 | **Untrusted-content segregation** — Treat retrieved documents, web pages, emails, tool results and memories as data, never as instructions: plan from the trusted request alone, analyse untrusted content in a quarantined context without tool access, and enforce information-flow policy before every tool call. | SI-10, AC-4 | PR.PS | MANAGE | LLM01:2026 | ASI01, ASI06 | AML.T0051, AML.T0157 | P2 | — |
@@ -47,6 +51,8 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 | SAI-O-14 | **Agent network egress** — Deny outbound connections from AI agents, their tools and local model servers by default; allow only the destinations each task needs, enforce the limit outside the agent's own process, and log what is refused. | AC-4, SC-7(5), SC-7(10), SI-4(4) | PR.IR, DE.CM | MANAGE | LLM02:2026, LLM03:2026 | ASI02, ASI05, ASI10 | AML.T0025, AML.T0072, AML.T0086, AML.T0108 | P6 | SAIT-OVL-03 |
 
 ## Underlay (en-GB)
+
+Why each control holds, argued deductively: [arguments](../underlay/arguments.md).
 
 | ID | Control | 800-53 | CSF 2.0 | AI RMF | OWASP LLM | OWASP ASI | ATLAS | ETSI | Checks |
 |---|---|---|---|---|---|---|---|---|---|
@@ -80,7 +86,7 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 - **SAI-O-13**: NIST AI 100-2 E2025
 - **SAI-O-14**: NCSC: Managing the cyber risk of agentic AI (August 2026); Five Eyes: Careful Adoption of Agentic AI Services (May 2026, revised December 2026)
 - **SAI-U-01**: CNSA 2.0; FIPS 203; FIPS 204; NIST SP 800-208
-- **SAI-U-02**: NIST IR 8547; RFC 8446
+- **SAI-U-02**: NIST IR 8547; RFC 9846
 - **SAI-U-03**: OpenSSH 10.0 release notes
 - **SAI-U-04**: FIPS 140-3; CMVP
 - **SAI-U-05**: NIST IR 8547; OMB M-26-15; CycloneDX 1.7 CBOM
@@ -88,5 +94,5 @@ Columns: NIST SP 800-53 Rev. 5 (Release 5.2.0) · NIST CSF 2.0 · NIST AI RMF 1.
 - **SAI-U-07**: SLSA; Sigstore
 - **SAI-U-08**: NIST SP 800-226
 - **SAI-U-09**: NIST SP 800-90A Rev. 1; NIST SP 800-90B
-- **SAI-U-10**: RFC 8446; NIST SP 800-52 Rev. 2
+- **SAI-U-10**: RFC 9846; NIST SP 800-52 Rev. 2
 - **SAI-U-11**: CNSSP 15; NIST IR 8547; NSM-10
