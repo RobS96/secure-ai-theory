@@ -12,3 +12,4 @@ ADRs: context, decision, consequences. A superseded record stays, marked as such
 | [0005](0005-desktop-app-egui.md) | The desktop app uses eframe/egui with the glow renderer and AccessKit | Accepted |
 | [0006](0006-evidence-based-reading-settings.md) | Reading settings follow published evidence, not assumptions | Accepted |
 | [0007](0007-release-verification-without-paid-signing.md) | Releases are verified by checksums and provenance, without paid code signing | Accepted |
+| [0008](0008-layer-reasoning.md) | Each layer argues in its own way, stated per control and enforced in CI | Accepted |

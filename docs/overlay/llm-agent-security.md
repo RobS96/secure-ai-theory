@@ -1,4 +1,5 @@
 <!-- locale: en-GB-oxendict -->
+<!-- reasoning: inductive -->
 
 # LLM and agent security
 

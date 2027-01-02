@@ -436,6 +436,7 @@ impl App {
             let t = look::body(ui, s, layer.title()).family(look::bold_family());
             ui.label(t);
             para(ui, s, words);
+            para(ui, s, plain::reasoning(layer.reasoning()));
         }
         subheading(ui, s, "Where to start");
         let mut go = None;
@@ -974,7 +975,7 @@ impl App {
         para(
             ui,
             &self.settings,
-            "The 39 controls of the Secure AI model. Each one says what to do; the mappings show where the same requirement appears in published frameworks.",
+            "The 39 controls of the Secure AI model. Each one says what to do, why it holds and what would show that it does not; the mappings show where the same requirement appears in published frameworks.",
         );
         ui.horizontal_wrapped(|ui| {
             let t = look::body(ui, &self.settings, "All layers");
@@ -1022,6 +1023,7 @@ impl App {
                 .id_salt(c.id)
                 .show(ui, |ui| {
                     para(ui, s, c.statement);
+                    argument(ui, s, c);
                     if !c.checks.is_empty() {
                         para(
                             ui,
@@ -1210,9 +1212,32 @@ struct Report<'a> {
     target: Option<&'a str>,
 }
 
+/// Why a control holds and what would defeat that, under the names that its
+/// layer's way of reasoning gives the steps.
+fn argument(ui: &mut Ui, s: &Settings, c: &catalogue::Control) {
+    let [grounds, conclusion, defeater] = c.layer.reasoning().labels();
+    let label = |ui: &mut Ui, text: &str| {
+        let t = look::body(ui, s, text).family(look::bold_family());
+        ui.label(t);
+    };
+    label(ui, grounds);
+    for g in c.argument.grounds {
+        bullet(ui, s, g);
+    }
+    label(ui, conclusion);
+    para(ui, s, c.argument.conclusion);
+    label(ui, defeater);
+    para(ui, s, c.argument.defeater);
+}
+
 /// Everything searchable about a control.
 fn control_text(c: &catalogue::Control) -> String {
     let mut out = format!("{} {} {}", c.id, c.title, c.statement);
+    let a = &c.argument;
+    for text in a.grounds.iter().chain([&a.conclusion, &a.defeater]) {
+        out.push(' ');
+        out.push_str(text);
+    }
     for refs in [
         c.sp800_53,
         c.csf,
@@ -1392,6 +1417,7 @@ fn findings_view(
             continue;
         }
         subheading(ui, s, layer.title());
+        para(ui, s, layer.pass_means());
         for f in in_layer {
             finding_card(ui, s, f);
         }

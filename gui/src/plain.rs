@@ -1,7 +1,7 @@
 //! Plain-language wording for results and terms, shown when the reader turns
 //! on "plain language" (and in the Focus and Dyslexia presets).
 
-use secure_ai_theory::model::Status;
+use secure_ai_theory::model::{Reasoning, Status};
 
 /// A status in everyday words.
 pub fn status_words(status: Status) -> &'static str {
@@ -11,6 +11,21 @@ pub fn status_words(status: Status) -> &'static str {
         Status::Skip => "Could not check",
         Status::Warn => "Worth a look",
         Status::Fail => "Needs fixing",
+    }
+}
+
+/// How a layer reasons, in everyday words.
+pub fn reasoning(r: Reasoning) -> &'static str {
+    match r {
+        Reasoning::Deductive => {
+            "It reasons deductively: if the starting facts are true, the conclusion must be true too."
+        }
+        Reasoning::Inductive => {
+            "It reasons inductively: from the attacks seen so far to the ones to expect next."
+        }
+        Reasoning::Abductive => {
+            "It reasons abductively: it looks for the explanation that fits the signs best, and rules out the others."
+        }
     }
 }
 
@@ -104,6 +119,10 @@ pub fn explain(check_id: &str) -> Option<(&'static str, &'static str)> {
 /// Short definitions of the terms the interface uses.
 pub const GLOSSARY: &[(&str, &str)] = &[
     (
+        "Abductive reasoning",
+        "Working back from signs to the explanation that fits them best, as a doctor does. It stays open until the other explanations are ruled out.",
+    ),
+    (
         "AI agent",
         "An AI program that can take actions, such as running commands or sending messages, not just answer questions.",
     ),
@@ -128,12 +147,20 @@ pub const GLOSSARY: &[(&str, &str)] = &[
         "The middle layer of the model: everyday security for any system that uses AI.",
     ),
     (
+        "Deductive reasoning",
+        "Working from starting facts to what must follow, as in a proof. If one starting fact is wrong, the conclusion is no longer safe.",
+    ),
+    (
         "FIPS 140-3",
         "A U.S. and Canadian government test of encryption software.",
     ),
     (
         "Hybrid key exchange",
         "Combining a classical and a quantum-safe method, so the connection stays safe if either one is broken.",
+    ),
+    (
+        "Inductive reasoning",
+        "Working from the cases seen so far to what is likely next, as a weather forecast does. New cases can change the answer.",
     ),
     (
         "MCP",

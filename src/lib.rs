@@ -9,6 +9,9 @@
 //! - **underlay** (Cambridge English): the cryptography and mathematics
 //!   underneath, including CNSA 2.0 and post-quantum migration.
 //!
+//! Each layer also argues in its own way ([`model::Reasoning`]): the underlay
+//! deductively, the overlay inductively, the core abductively.
+//!
 //! The library holds the control catalogue ([`catalogue`]), host checks
 //! ([`checks`]), the web-edge audit ([`site`]), invisible-character
 //! screening ([`textscan`]) and the cryptographic self-test ([`selftest`]).

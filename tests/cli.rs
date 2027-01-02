@@ -46,7 +46,12 @@ fn usage_errors_exit_2_with_a_message() {
         (&["controls", "--json", "--oscal"], "choose one of"),
         (
             &["controls", "--layer", "core", "--json"],
-            "plain listing only",
+            "plain listing and --arguments only",
+        ),
+        (&["controls", "--arguments"], "--arguments needs --layer"),
+        (
+            &["controls", "--arguments", "--json", "--layer", "core"],
+            "choose one of",
         ),
         (&["site"], "exactly one https:// URL"),
         (&["site", "http://example.com"], "only https://"),
@@ -111,6 +116,13 @@ fn controls_outputs_match_the_committed_files() {
         if flag != "--markdown" {
             json(&r.stdout);
         }
+    }
+    for layer in ["core", "overlay", "underlay"] {
+        let r = sait(&["controls", "--arguments", "--layer", layer], None);
+        assert_eq!(r.code, Some(0), "{layer}");
+        let file = format!("docs/{layer}/arguments.md");
+        let committed = std::fs::read_to_string(format!("{root}/{file}")).expect("committed file");
+        assert_eq!(r.stdout, committed.replace("\r\n", "\n"), "{file}");
     }
     let oscal = json(&sait(&["controls", "--oscal"], None).stdout);
     assert_eq!(

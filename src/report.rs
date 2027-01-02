@@ -72,7 +72,14 @@ pub fn human(heading: &str, findings: &[Finding]) -> String {
         if in_layer.is_empty() {
             continue;
         }
-        let _ = writeln!(s, "\n{} ({})", layer.title(), layer.locale());
+        let _ = writeln!(
+            s,
+            "\n{} ({}, {})\n  {}",
+            layer.title(),
+            layer.locale(),
+            layer.reasoning(),
+            layer.pass_means()
+        );
         for f in in_layer {
             let _ = writeln!(
                 s,

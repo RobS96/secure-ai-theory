@@ -28,7 +28,7 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 US = "en-US"
 OXFORD = "en-GB-oxendict"
@@ -175,6 +175,13 @@ def _mask(text: str, pattern: re.Pattern[str]) -> str:
     return pattern.sub(lambda m: " " * len(m.group(0)), text)
 
 
+def mask_markup(text: str) -> str:
+    """Blank out comments, inline code, URLs and link targets."""
+    for pat in (HTML_COMMENT, INLINE_CODE, URL, LINK_TARGET):
+        text = _mask(text, pat)
+    return text
+
+
 def _strip_proper_nouns(text: str) -> str:
     for noun in PROPER_NOUNS:
         text = re.sub(re.escape(noun), lambda m: " " * len(m.group(0)), text, flags=re.IGNORECASE)
@@ -187,9 +194,7 @@ def lint_text(text: str, locale: str, path: str = "<text>", line_no: int = 1) ->
         _RULE_CACHE[locale] = _rules(locale)
     if IGNORE_LINE in text:
         return []
-    for pat in (HTML_COMMENT, INLINE_CODE, URL, LINK_TARGET):
-        text = _mask(text, pat)
-    text = _strip_proper_nouns(text)
+    text = _strip_proper_nouns(mask_markup(text))
     out = []
     for pat, build in _RULE_CACHE[locale]:
         for m in pat.finditer(text):
@@ -224,6 +229,14 @@ def lint_markdown(path: Path, rel: str) -> list[Finding | str]:
         return [f"{rel}: missing <!-- locale: {folder_loc} --> declaration in the first five lines"]
     else:
         loc = US
+    for i, line in prose_lines(text):
+        problems.extend(lint_text(line, loc, rel, i))
+    return problems
+
+
+def prose_lines(text: str) -> Iterator[tuple[int, str]]:
+    """The numbered lines of a Markdown text, without fenced code, link
+    definitions and comments that span lines."""
     in_fence = False
     in_comment = False
     for i, line in enumerate(text.splitlines(), start=1):
@@ -244,8 +257,7 @@ def lint_markdown(path: Path, rel: str) -> list[Finding | str]:
         last_open = bare.rfind(COMMENT_OPEN)
         if last_open != -1 and not COMMENT_END.search(bare, last_open + len(COMMENT_OPEN)):
             in_comment = True
-        problems.extend(lint_text(line, loc, rel, i))
-    return problems
+        yield i, line
 
 
 def lint_catalogue(path: Path, rel: str) -> list[Finding | str]:
@@ -256,9 +268,12 @@ def lint_catalogue(path: Path, rel: str) -> list[Finding | str]:
         if loc not in LOCALES:
             problems.append(f"{rel}: {c.get('id')}: unknown locale {loc!r}")
             continue
-        for field in ("title", "statement"):
-            for f in lint_text(c.get(field, ""), loc, f"{rel}#{c.get('id')}.{field}", 1):
-                problems.append(f)
+        argument = c.get("argument", {})
+        texts = [(field, c.get(field, "")) for field in ("title", "statement")]
+        texts += [(f"grounds[{i}]", g) for i, g in enumerate(argument.get("grounds", []))]
+        texts += [(field, argument.get(field, "")) for field in ("conclusion", "defeater")]
+        for field, text in texts:
+            problems.extend(lint_text(text, loc, f"{rel}#{c.get('id')}.{field}", 1))
     return problems
 
 
