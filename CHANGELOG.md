@@ -7,6 +7,11 @@ version (`catalogue.rs`, currently `2027.01.01`).
 
 ## [Unreleased]
 
+### Added
+
+- An accessibility statement, where GitHub looks for it: what helps today, the known
+  barriers and how to report one (`.github/ACCESSIBILITY.md`).
+
 ## [0.1.4] - 2027-01-02
 
 ### Added
