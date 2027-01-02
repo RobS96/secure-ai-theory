@@ -198,12 +198,10 @@ statement and argument in `controls/catalogue.json` against its layer.
 
 ```mermaid
 flowchart LR
-    layer["Layer<br/>src/model.rs"] -->|"reasoning()"| kind["Reasoning<br/>deductive · inductive · abductive"]
-    ctl["Argument of each control<br/>src/catalogue.rs"] --> gen["sait controls"]
-    kind -->|"names the steps"| gen
-    gen --> out["catalogue.json · OSCAL ·<br/>docs/&lt;layer&gt;/arguments.md · the app"]
-    out --> lint["tools/reasoning_lint.py"]
-    lint -->|"wording does not fit the layer"| fail["CI fails"]
+    kind["Each layer's reasoning<br/>src/model.rs"] -->|"names the steps"| gen["sait controls"]
+    ctl["Each control's argument<br/>src/catalogue.rs"] --> gen
+    gen --> out["catalogue.json · OSCAL ·<br/>an arguments.md per layer"]
+    out --> lint["tools/reasoning_lint.py<br/>fails CI if the wording<br/>does not fit the layer"]
 ```
 
 An argument has the same four parts in every layer: grounds, a conclusion, a defeater and
