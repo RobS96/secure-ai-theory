@@ -193,7 +193,7 @@ tries to get past the network limits for agents.
 | Threat model | [docs/threat-model.md](docs/threat-model.md) |
 | Compliance and its limits | [docs/compliance/README.md](docs/compliance/README.md) · [crosswalk](docs/compliance/crosswalk.md) |
 | Usage, building and releases | [docs/usage.md](docs/usage.md) · [verify a download](docs/verify-downloads.md) |
-| Accessibility | [docs/accessibility.md](docs/accessibility.md) |
+| Accessibility | [what helps, known barriers, how to report one](.github/ACCESSIBILITY.md) · [every reading setting and its evidence](docs/accessibility.md) |
 | Design decisions | [docs/adr/](docs/adr) |
 | Research behind the 2026.12 catalogue | [2026-12-11 brief](docs/research/2026-12-11-research-brief.md) · [2026-12-18 refresh](docs/research/2026-12-18-research-refresh.md) · [2026-12-18 platform fact check](docs/research/2026-12-18-platform-fact-check.md) · [2026-12-31 ATLAS check](docs/research/2026-12-31-atlas-release-check.md) · [2027-01-01 agent network egress](docs/research/2027-01-01-agent-network-egress.md) |
 | Roadmap | [docs/ROADMAP.md](docs/ROADMAP.md) |
